@@ -1,0 +1,81 @@
+<div nz-flex [nzVertical]="true" [nzGap]="16">
+	<div nz-flex [nzGap]="16">
+		<button
+			nzSize="large"
+			nzBlock
+			nz-button
+			nzType="primary"
+			(click)="importExamples()"
+		>
+			Import examples
+		</button>
+		<button
+			nzSize="large"
+			nzBlock
+			nz-button
+			nzType="default"
+			(click)="addSimple()"
+		>
+			Add new example manually
+		</button>
+	</div>
+
+	<nz-list nzAlign="center" nzBordered [nzLoading]="loading()">
+		@for (item of examples.value(); track item.id) {
+			<nz-list-item>
+				<!-- <span nz-typography
+      ><mark>{{ item.id }}</mark></span
+    > -->
+				<div class="example-preview" [title]="getExamplePreview(item)">
+					{{ getExamplePreview(item) }}
+				</div>
+				@if (item.files.length) {
+					<span [title]="getFileNames(item.files)">
+						<nz-icon nzType="file" nzTheme="outline" />
+						@if (item.files.length > 1) {
+							<nz-tag>{{ item.files.length }}</nz-tag>
+						}
+					</span>
+				}
+				@if (scenario()?.expectedOutputType) {
+					@if (!item.expectedOutput) {
+						<nz-icon
+							style="margin-left: 8px; color: #ffd04d"
+							nzType="warning"
+							title="Expected output is missing"
+							nzTheme="outline"
+						/>
+					}
+				}
+				<ul nz-list-item-actions>
+					<nz-list-item-action>
+						<a
+							[routerLink]="[
+								'/scenarios',
+								scenario()?.id,
+								'examples',
+								item.id,
+							]"
+							>edit</a
+						>
+					</nz-list-item-action>
+					<nz-list-item-action>
+						<a
+							nz-button
+							[nzSize]="'small'"
+							nzDanger
+							nzType="link"
+							nz-popconfirm
+							nzPopconfirmTitle="Are you sure you want to delete this item?"
+							(nzOnConfirm)="deleteItem(item.id)"
+							>delete</a
+						>
+					</nz-list-item-action>
+				</ul>
+			</nz-list-item>
+		}
+		@if (examples.value()?.length === 0) {
+			<nz-list-empty />
+		}
+	</nz-list>
+</div>

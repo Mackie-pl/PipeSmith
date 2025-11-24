@@ -1,0 +1,48 @@
+@if (loading()) {
+	<nz-spin nzSimple></nz-spin>
+} @else if (!error() && !notFound()) {
+	@if (scenarioResource.value(); as scenario) {
+		<app-header [scenario]="scenario"></app-header>
+		<nz-tabs nzLinkRouter>
+			<nz-tab nzTitle="Overview"> TODO </nz-tab>
+			<nz-tab>
+				<a
+					*nzTabLink
+					nz-tab-link
+					[routerLink]="['.']"
+					[queryParams]="{ tab: 'examples' }"
+					queryParamsHandling="merge"
+				>
+					Examples
+				</a>
+				<ng-template nz-tab>
+					@if (scenario) {
+						<app-examples [scenario]="scenario"></app-examples>
+					}
+				</ng-template>
+			</nz-tab>
+			<nz-tab>
+				<a
+					*nzTabLink
+					nz-tab-link
+					[routerLink]="['.']"
+					[queryParams]="{ tab: 'config' }"
+					queryParamsHandling="merge"
+				>
+					Config
+				</a>
+				<ng-template nz-tab>
+					<app-config [scenario]="scenario"></app-config>
+				</ng-template>
+			</nz-tab>
+		</nz-tabs>
+	}
+} @else if (notFound()) {
+	<app-empty
+		imageFile="empty/empty-scenario.svg"
+		buttonLink="/scenarios"
+		buttonText="Create your first Scenario"
+	></app-empty>
+} @else {
+	TODO error
+}

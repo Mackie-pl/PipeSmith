@@ -1,0 +1,94 @@
+import { Injectable } from '@angular/core';
+import { treaty } from '@elysiajs/eden';
+import type { EvaluationExamples } from '@be/modules/examples';
+import type { ExampleInputUpdate } from '@prismabox/Example';
+import { $Enums, Scenario } from '@prisma/index';
+import { ExampleObj } from '@admin/models/example.model';
+import { JsonValue } from '@prisma/runtime/library';
+import { EdenConfigService } from '@admin/shared/eden.config';
+import { inject } from '@angular/core';
+import { ImportConfig } from '../../scenario.types';
+
+@Injectable({ providedIn: 'root' })
+export class ExamplesService {
+	edenConfig = inject(EdenConfigService);
+
+	be = treaty<EvaluationExamples>(
+		this.edenConfig.baseUrl,
+		this.edenConfig.config,
+	);
+	constructor() {}
+
+	addNewExampleItem(
+		scenario: Scenario | number,
+		input: string,
+		urls: string[],
+		expectedOutputType?: $Enums.OutputType | null,
+		expectedOutput?: JsonValue | string | null,
+	) {
+		const scenarioId =
+			typeof scenario === 'number' ? scenario : scenario.id;
+		return this.be.examples.item.post({
+			scenario: { connect: { id: scenarioId } },
+			inputData: input,
+			fileURLs: urls,
+			expectedOutputType: expectedOutputType || undefined,
+			expectedOutput,
+		});
+	}
+
+	importExamples(
+		scenario: Scenario | number,
+		file?: File,
+		text?: string,
+		options?: ImportConfig,
+	) {
+		const scenarioId =
+			typeof scenario === 'number' ? scenario : scenario.id;
+		console.log('importExamples', scenarioId, file, text, options);
+		return this.be.examples.import.post({
+			scenarioId,
+			file,
+			text,
+			options,
+		});
+	}
+
+	async getExampleItems(
+		scenario: Scenario | number,
+		page?: number,
+		pageSize?: number,
+	) {
+		const scenarioId =
+			typeof scenario === 'number' ? scenario : scenario.id;
+		console.log('getExampleItems', scenarioId);
+		const response = await this.be.examples.items.get({
+			query: { scenarioId, page, pageSize },
+		});
+		if (!response.data) {
+			throw new Error('Failed to fetch test items');
+		}
+		return response.data.items;
+	}
+
+	async getExample(id: number) {
+		const example = await this.be.examples.item({ id }).get();
+		const exampleData = example.data?.item;
+		if (!exampleData) return null;
+		return Object.assign(new ExampleObj(exampleData), exampleData);
+	}
+
+	deleteExampleItem(id: number) {
+		return this.be.examples.item({ id: id.toString() }).delete();
+	}
+
+	updateExample(
+		id: number,
+		data: typeof ExampleInputUpdate.static & {
+			fileURLs?: string[];
+			filesToDeleteIds?: number[];
+		},
+	) {
+		return this.be.examples.item({ id: id.toString() }).put(data);
+	}
+}

@@ -1,0 +1,23 @@
+<div class="track" nz-tooltip [nzTooltipTitle]="tooltip()">
+	<div
+		class="completed"
+		[style.width.%]="completedPercent()"
+		[class.visible]="completedPercent() > 0"
+	></div>
+	<div
+		class="failed"
+		[style.width.%]="failedPercent()"
+		[class.visible]="failedPercent() > 0"
+	></div>
+	<div
+		class="running"
+		[class.dead]="run()?.status === RunStatus.FAILED"
+		[style.width.%]="runningPercent()"
+		[class.visible]="runningPercent() > 0"
+	></div>
+	<div
+		class="canceled"
+		[style.width.%]="canceledPercent()"
+		[class.visible]="canceledPercent() > 0"
+	></div>
+</div>

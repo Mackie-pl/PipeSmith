@@ -1,0 +1,43 @@
+<nz-form-item>
+	<nz-form-label [nzSpan]="5">JSON Schema</nz-form-label>
+	<nz-form-control
+		[nzSpan]="12"
+		[nzHasFeedback]="true"
+		style="max-width: 900px"
+	>
+		<div
+			nz-resizable
+			[nzMaxWidth]="900"
+			[nzMinWidth]="80"
+			[nzMaxHeight]="999"
+			[nzMinHeight]="100"
+			[nzDisabled]="false"
+			[style.height.px]="editorHeight()"
+			[style.width.px]="editorWidth()"
+			(nzResize)="onResize($event); outputSchemaJSONEditor?.['editorInstance']?.layout()"
+			nzBounds="window"
+		>
+			<nz-code-editor
+				[(ngModel)]="outputSchemaString"
+				(nzEditorInitialized)="onEditorInit($event)"
+				[nzEditorOption]="{
+					language: 'json',
+					dimension: { height: editorHeight(), width: editorWidth() }
+				}"
+				nzEditorMode="normal"
+				name="outputSchema"
+				required
+				#outputSchemaJSONEditor
+			/>
+			<nz-resize-handles></nz-resize-handles>
+		</div>
+
+		<!-- @if (editorErrors().length > 0) {
+			<div class="editor-errors" style="margin-top: 8px;">
+				@for (error of editorErrors(); track error) {
+					<div style="color: #ff4d4f; font-size: 12px;">{{ error }}</div>
+				}
+			</div>
+		} -->
+	</nz-form-control>
+</nz-form-item>

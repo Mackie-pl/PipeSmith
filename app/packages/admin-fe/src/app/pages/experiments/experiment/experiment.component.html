@@ -1,0 +1,41 @@
+<app-header
+	[experiment]="experiment.value()"
+	[pipelineVersion]="pipelineVersionResource.value()"
+	(runExperiment)="runExperiment()"
+	(cloneWithRecentPipelineVersion)="cloneWithRecentPipelineVersion()"
+	[experimentStarting]="experimentStarting()"
+	(deleteAllRuns)="deleteAllRuns()"
+	(deleteExperiment)="deleteExperiment()"
+/>
+<div nz-flex [nzVertical]="true" [nzGap]="16">
+	<app-banner
+		[run]="lastRun()"
+		[allStepsCount]="allStepsCount()"
+		[runStepUpdates]="runStepUpdates()"
+		[runUpdates]="runUpdates()"
+		(cancelRun)="cancelRun()"
+		(runExperiment)="runExperiment()"
+		(seeBelow)="seeBelow()"
+		(openOnNewTab)="openOnNewTab(lastRun()!)"
+		[experimentStarting]="experimentStarting()"
+	/>
+	@if (experiment.value(); as experiment) {
+		@if (experiment.runs.length) {
+			<nz-splitter>
+				<nz-splitter-panel nzDefaultSize="40%" nzMin="20%" nzMax="70%">
+					<app-runs-list
+						[runs]="experiment.runs"
+						[(selected)]="selectedRun"
+					/>
+				</nz-splitter-panel>
+				<nz-splitter-panel>
+					<app-run-details
+						(delete)="deleteSelectedRun()"
+						[run]="selectedRun()"
+						[experiment]="experiment"
+					/>
+				</nz-splitter-panel>
+			</nz-splitter>
+		}
+	}
+</div>

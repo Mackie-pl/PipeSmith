@@ -1,0 +1,27 @@
+@if (run()) {
+	<!-- <pre>{{ details.value()?.runStep | json }}</pre> -->
+	<app-examples-table
+		[runId]="this.run()?.id"
+		[experiment]="experiment()"
+	></app-examples-table>
+	<button
+		class="more-button"
+		nz-button
+		nzNoAnimation
+		nzType="text"
+		nz-dropdown
+		[nzDropdownMenu]="menu"
+		nzPlacement="bottomRight"
+	>
+		<nz-icon nzType="more" nzTheme="outline" />
+	</button>
+	<nz-dropdown-menu #menu="nzDropdownMenu">
+		<ul nz-menu>
+			<li nz-menu-item (click)="delete.emit()">Delete run</li>
+		</ul>
+	</nz-dropdown-menu>
+}
+
+@if (!run()) {
+	<nz-result nzStatus="info" nzTitle="Select run to see details"> </nz-result>
+}

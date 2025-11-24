@@ -1,0 +1,48 @@
+<nz-flex [nzVertical]="true" [nzGap]="16">
+	<button
+		nz-button
+		nzType="primary"
+		nzBlock
+		nzSize="large"
+		(click)="isNewScenarioVisible.set(true)"
+	>
+		Add new scenario
+	</button>
+
+	<div>
+		<div nz-row [nzGutter]="8">
+			@for (scenario of scenarios(); track scenario.id) {
+				<div nz-col [nzSpan]="8">
+					<nz-card
+						nzTitle="{{ scenario.name }}"
+						[nzActions]="[actionSetting]"
+					>
+						<p>Card content</p>
+					</nz-card>
+					<ng-template #actionSetting>
+						<a [routerLink]="['/scenarios', scenario.id]">
+							<nz-icon nzType="setting" />
+						</a>
+					</ng-template>
+				</div>
+			}
+		</div>
+	</div>
+</nz-flex>
+<nz-modal
+	[(nzVisible)]="isNewScenarioVisible"
+	nzTitle="Add new scenario"
+	(nzOnCancel)="isNewScenarioVisible.set(false)"
+	(nzOnOk)="addNewScenario()"
+>
+	<ng-container *nzModalContent>
+		<div nz-flex [nzVertical]="true" [nzGap]="16">
+			<input
+				#textarea
+				[(ngModel)]="newScenarioName"
+				nz-input
+				placeholder="Enter scenario name"
+			/>
+		</div>
+	</ng-container>
+</nz-modal>

@@ -1,0 +1,97 @@
+/// Provider = source of model variants (e.g., local VLLM, OpenRouter, OpenAI).
+model Provider {
+    id                 Int     @id @default(autoincrement())
+    name               String  @unique
+    isLocal            Boolean @default(false)
+    isOpenAICompatible Boolean @default(false)
+    allowModelSearch   Boolean @default(false)
+    baseUrl            String?
+
+    apiKey           String?
+    apiKeyEnvVarName String?
+
+    pingPath        String? /// ping path to check if provider is available, eg. /ping
+    pingInterval    Int? /// ping interval in seconds
+    autoPinOnEntry  Boolean @default(false)
+    autoPin         Boolean @default(false)
+    autoPinInterval Int?
+
+    models ModelVariant[]
+
+    keys APIKey[]
+
+    noParallel Boolean @default(false)
+}
+
+/// CostProfile = pricing metadata for a ModelVariant (1:1).
+/// Use BIGINT fields for storing nanos (1000000000 = 1 USD) per 1 token.
+model CostProfile {
+    id                Int          @id @default(autoincrement())
+    prompt            BigInt
+    completion        BigInt
+    request           BigInt
+    image             BigInt
+    audio             BigInt
+    webSearch         BigInt
+    internalReasoning BigInt
+    modelVariantId    Int          @unique
+    modelVariant      ModelVariant @relation(fields: [modelVariantId], references: [id], onDelete: Cascade)
+}
+
+/// Model = abstract model identity (e.g., "google/gemini-1.5-flash").
+/// Actual deployable options live in `ModelVariant`s per provider.
+model Model {
+    id          Int            @id @default(autoincrement())
+    name        String         @unique // eg. "google/gemini-1.5-flash"
+    maxModelLen Int?
+    variants    ModelVariant[]
+    Step        Step[]
+}
+
+/// ModelVariant = concrete deployable model under a Provider (e.g., a base model on a gateway).
+/// Holds provider-specific limits and links to a CostProfile.
+model ModelVariant {
+    id         Int      @id @default(autoincrement())
+    modelId    Int
+    model      Model    @relation(fields: [modelId], references: [id], onDelete: Cascade)
+    providerId Int
+    provider   Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+    maxModelLen            Int
+    supportedParameters    String[]
+    supportedParametersSet Boolean  @default(false)
+    inputModalities        String[]
+    inputModalitiesSet     Boolean  @default(false)
+    outputModalities       String[]
+    outputModalitiesSet    Boolean  @default(false)
+
+    usedInStep  Step[]
+    isFree      Boolean          @default(false)
+    costProfile CostProfile?
+    runStep     RunStepLLMData[]
+    noParallel  Boolean          @default(false)
+
+    @@unique([providerId, modelId])
+}
+
+model APIKey {
+    id           Int       @id @default(autoincrement())
+    name         String // e.g., "OpenAI Production"
+    providerId   Int
+    provider     Provider  @relation(fields: [providerId], references: [id], onDelete: Cascade)
+    encryptedKey String    @db.Text
+    iv           String // Initialization vector for AES-GCM
+    createdAt    DateTime  @default(now())
+    updatedAt    DateTime  @updatedAt
+    lastUsedAt   DateTime?
+
+    // TODO implement key rotation
+    // version   Int       @default(1)
+    // rotatedAt DateTime?
+
+    // Optional: Link to specific experiments or users
+    //   userId      String?
+    //   user        User?    @relation(fields: [userId], references: [id])
+
+    //   @@index([userId])
+}

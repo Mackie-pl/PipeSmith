@@ -1,0 +1,217 @@
+generator client {
+    provider        = "prisma-client-js"
+    output          = "../generated/prisma_client"
+    previewFeatures = ["postgresqlExtensions"]
+    binaryTargets   = ["native", "debian-openssl-3.0.x"]
+    runtime         = "nodejs"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+    // extensions = [pgvector]
+}
+
+generator prismabox {
+    provider                    = "prismabox"
+    typeboxImportDependencyName = "elysia"
+    typeboxImportVariableName   = "t"
+    inputModel                  = true
+    output                      = "../generated/prismabox"
+}
+
+model Vector {
+    id        Int    @id @default(autoincrement())
+    content   String
+    embedding Bytes // Store vectors as bytes (raw binary data)
+}
+
+/// Example = a single input record for a Scenario (dataset).
+/// Examples are the items your pipeline will process in an Experiment/Run.
+/// Keep ground-truth labels in `expectedOutput` when benchmarking.
+model Example {
+    id                  Int        @id @default(autoincrement())
+    files               Asset[] // Relationship to associated files
+    scenarioId          Int
+    scenario            Scenario   @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+    inputData           Json
+    inputDataCharsCount Int        @default(0)
+    expectedOutput      Json?
+    expectedOutputType  OutputType @default(STRING)
+    metadata            Json?
+    runSteps            RunStep[]
+
+    @@index([scenarioId])
+}
+
+enum OutputType {
+    STRING
+    JSON
+    BINARY
+    STREAM
+}
+
+/// Scenario = problem context and dataset owner.
+/// Holds the dataset via `examples`, and links to reusable `pipelines` and `experiments`.
+/// Use this to keep inputs constant while trying different pipelines.
+model Scenario {
+    id                   Int          @id @default(autoincrement())
+    name                 String
+    description          String?
+    examples             Example[]
+    pipelines            Pipeline[]
+    experiments          Experiment[]
+    createdAt            DateTime     @default(now())
+    eTime                DateTime     @default(now())
+    updatedAt            DateTime     @updatedAt
+    expectedOutputSchema Json? // JSON Schema definition
+    expectedOutputType   OutputType?
+
+    minChars Int?   @default(0) // chars count of strings inputs in smallest example, eg. comment like "ok"
+    maxChars Int?   @default(0) // chars count of strings inputs in largest example, eg. comment like "this is a very long comment ..."
+    avgChars Float? @default(0) // average chars count of strings inputs
+    // versions    ScenarioVersion[]
+}
+
+/**
+ * /// ScenarioVersion = optional snapshot of the dataset for reproducibility.
+ * /// Store example IDs, filters, or other selection criteria in `dataset`.
+ * model ScenarioVersion {
+ * id                   Int      @id @default(autoincrement())
+ * parentId             Int
+ * parent               Scenario @relation(fields: [parentId], references: [id])
+ * version              String   // e.g., "v2.1.0"
+ * dataset              Json?    // Optional snapshot of dataset state (example IDs, filters)
+ * createdAt            DateTime @default(now())
+ * ScenarioVersionAsset ScenarioVersionAsset[]
+ * }
+ * model ScenarioVersionAsset {
+ * versionId Int
+ * assetId   Int
+ * version   ScenarioVersion @relation(fields: [versionId], references: [id])
+ * asset     Asset           @relation(fields: [assetId], references: [id])
+ * @@id([versionId, assetId])
+ * }
+ */
+
+/// Pipeline = step graph (DAG) describing how to process data.
+/// Independent of the dataset; steps belong to a pipeline.
+/// Pipelines can be reused across scenarios or linked to one for convenience.
+model Pipeline {
+    id          Int               @id @default(autoincrement())
+    name        String
+    description String?
+    scenarioId  Int?
+    scenario    Scenario?         @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+    steps       Step[]
+    versions    PipelineVersion[]
+    experiments Experiment[]
+    createdAt   DateTime          @default(now())
+    updatedAt   DateTime          @updatedAt
+
+    @@index([scenarioId])
+}
+
+/// PipelineVersion = immutable snapshot of a pipeline's step graph/config.
+/// `steps` should contain nodes, edges, and configuration for reproducible runs.
+model PipelineVersion {
+    id          Int                      @id @default(autoincrement())
+    pipelineId  Int
+    pipeline    Pipeline                 @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+    version     String
+    steps       Json // Snapshotted step configurations
+    createdAt   DateTime                 @default(now())
+    experiments Experiment[]
+    errors      PipelineVersionError[]   @default([NOT_CONNECTED])
+    warnings    PipelineVersionWarning[] @default([])
+}
+
+enum PipelineVersionError {
+    NOT_CONNECTED
+    NO_MODEL
+    MODEL_DELETED
+}
+
+enum PipelineVersionWarning {
+    MISSING_TEMPLATE
+}
+
+/// Step = a node in a Pipeline. Ordered and optionally connected via `dependsOn` to form a DAG.
+/// `handlerType` determines execution (LLM, VISION, SCRIPT, API).
+/// Model fields are optional defaults; the actual model is snapshotted per RunStep.
+model Step {
+    id            Int         @id @default(autoincrement())
+    name          String?
+    pipelineId    Int
+    pipeline      Pipeline    @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+    inputSchema   Json? // JSONSchema for expected input
+    outputSchema  Json // JSONSchema for expected output
+    handlerType   HandlerType // "llm", "vision", "script", "api"
+    handlerConfig Json // Type-specific configuration
+    // UI layout positioning (x, y coordinates, etc.)
+    layout        Json? // {"x": 100, "y": 200, "width": 150, "height": 80}
+
+    // Relationships for dependencies
+    dependsOn   Step[] @relation("StepDependencies")
+    dependentOf Step[] @relation("StepDependencies")
+
+    // Model reference (optional)
+    modelId        Int?
+    model          Model?        @relation(fields: [modelId], references: [id])
+    modelVariant   ModelVariant? @relation(fields: [modelVariantId], references: [id])
+    modelVariantId Int?
+
+    RunStep RunStep[]
+
+    @@index([pipelineId])
+}
+
+enum HandlerType {
+    LLM
+    VISION
+    SCRIPT
+    API
+    ENTRY // Data entry point from Example
+    EXIT // Final result output point
+}
+
+/// Asset = any file artifact (input or output).
+/// Can belong to an `Example` (input dataset) or a `RunStep` (produced artifact).
+model Asset {
+    id         Int        @id @default(autoincrement())
+    filename   String // Original filename
+    sourceType SourceType
+
+    // For remote files
+    sourceUrl String? // Original URL for remote files
+
+    // For local files (either uploaded or downloaded from URL)
+    storageKey  String? // Path/key in local storage system (null if not downloaded)
+    mimeType    String? // File MIME type
+    sizeInBytes Int? // File size
+
+    // Status tracking
+    isDownloaded Boolean   @default(false) // Whether remote file has been downloaded
+    downloadedAt DateTime? // When the file was downloaded
+    createdAt    DateTime  @default(now())
+    updatedAt    DateTime  @updatedAt
+
+    // Additional metadata
+    metadata Json? // Any additional metadata as JSON
+
+    // Relationship to BenchmarkItem (optional)
+    exampleId Int?
+    example   Example? @relation(fields: [exampleId], references: [id], onDelete: Cascade)
+    // scenarioVersionAsset ScenarioVersionAsset[]
+    runStep   RunStep? @relation(fields: [runStepId], references: [id])
+    runStepId Int?
+
+    @@index([exampleId])
+    @@index([sourceType])
+}
+
+enum SourceType {
+    LOCAL
+    REMOTE
+    S3
+}

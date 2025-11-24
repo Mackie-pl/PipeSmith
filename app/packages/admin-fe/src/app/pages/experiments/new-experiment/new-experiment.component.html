@@ -1,0 +1,207 @@
+<nz-steps [nzCurrent]="currentStep()">
+	<nz-step
+		nzTitle="Basics"
+		nzDescription="Add title and description"
+	></nz-step>
+	<nz-step
+		nzTitle="Data"
+		nzDescription="Select scenario & examples"
+	></nz-step>
+	<nz-step
+		nzTitle="Pipeline"
+		nzDescription="Select pipeline & exact version"
+	></nz-step>
+</nz-steps>
+@switch (currentStep()) {
+	@case (0) {
+		<form nz-form>
+			<nz-form-item>
+				<nz-form-label [nzSpan]="5">Name</nz-form-label>
+				<nz-form-control
+					nzHasFeedback
+					[nzSpan]="12"
+					nzErrorTip="Input is required"
+				>
+					<input nz-input [(ngModel)]="name" name="name" required />
+				</nz-form-control>
+			</nz-form-item>
+			<nz-form-item>
+				<nz-form-label [nzSpan]="5">Description</nz-form-label>
+				<nz-form-control
+					nzHasFeedback
+					[nzSpan]="12"
+					nzErrorTip="Input is required"
+				>
+					<textarea
+						nz-input
+						nzAutosize
+						[(ngModel)]="description"
+						name="description"
+					></textarea>
+				</nz-form-control>
+			</nz-form-item>
+			<nz-form-item>
+				<nz-form-control [nzOffset]="5" [nzSpan]="12">
+					<button
+						nzBlock
+						nz-button
+						nzType="primary"
+						[disabled]="!name()"
+						(click)="currentStep.set(currentStep() + 1)"
+					>
+						Next
+					</button>
+				</nz-form-control>
+			</nz-form-item>
+		</form>
+	}
+	@case (1) {
+		<form nz-form>
+			<nz-form-item>
+				<nz-form-label [nzSpan]="5">Scenario</nz-form-label>
+				<nz-form-control
+					nzHasFeedback
+					[nzSpan]="12"
+					nzErrorTip="Input is required"
+				>
+					<nz-select
+						nzSize="large"
+						nzShowSearch
+						nzAllowClear
+						nzNotFoundContent="No results found"
+						[(ngModel)]="scenario"
+						name="scenario"
+						required
+						nzPlaceHolder="Please select"
+					>
+						@for (s of scenarios.value(); track s.id) {
+							<nz-option
+								[nzValue]="s"
+								[nzLabel]="s.nameWithExampleCount"
+							></nz-option>
+						}
+					</nz-select>
+				</nz-form-control>
+			</nz-form-item>
+			<nz-form-item>
+				<nz-form-label [nzSpan]="5">Sampling</nz-form-label>
+				<nz-form-control [nzSpan]="12">
+					<nz-radio-group
+						[(ngModel)]="exampleSelectorType"
+						name="exampleSelectorType"
+						required
+					>
+						<label nz-radio nzValue="all">All examples</label>
+						<label nz-radio nzValue="random"
+							>Random
+							<nz-input-number
+								[(ngModel)]="exampleSelectorRandomCount"
+								[nzDisabled]="
+									exampleSelectorType() !== 'random' ||
+									!scenario()
+								"
+								name="exampleSelectorRandomCount"
+								nzVariant="underlined"
+								nzMin="1"
+								[nzMax]="scenario()?.exampleCount || 1"
+							/>
+							examples</label
+						>
+					</nz-radio-group>
+				</nz-form-control>
+			</nz-form-item>
+			<nz-form-item>
+				<nz-form-control
+					[nzOffset]="5"
+					[nzSpan]="12"
+					class="two-buttons"
+				>
+					<button
+						nzBlock
+						nz-button
+						nzType="default"
+						(click)="currentStep.set(currentStep() - 1)"
+					>
+						Back
+					</button>
+					<button
+						nzBlock
+						nz-button
+						nzType="primary"
+						[disabled]="!scenario()"
+						(click)="currentStep.set(currentStep() + 1)"
+					>
+						Next
+					</button>
+				</nz-form-control>
+			</nz-form-item>
+		</form>
+	}
+	@case (2) {
+		<form nz-form>
+			<nz-form-item>
+				<nz-form-label [nzSpan]="5">Pipeline</nz-form-label>
+				<nz-form-control
+					nzHasFeedback
+					[nzSpan]="12"
+					nzErrorTip="Input is required"
+				>
+					<nz-cascader
+						[(ngModel)]="pipelineVersion"
+						[nzOptionRender]="renderTpl"
+						[nzOptions]="pipelineOptions()"
+						[nzSize]="'large'"
+						name="pipelineVersion"
+						required
+					></nz-cascader>
+					<ng-template #renderTpl let-option let-index="index"
+						>{{ option.label }}
+						@if (option.date || option.addVer) {
+							&nbsp;<span nz-typography nzType="secondary">
+								@if (option.date) {
+									{{ option.date | dateAgo }}
+								} @else {
+									{{ option.addVer }}
+								}
+							</span>
+						}
+					</ng-template>
+				</nz-form-control>
+			</nz-form-item>
+			<nz-form-item>
+				<nz-form-control
+					[nzOffset]="5"
+					[nzSpan]="12"
+					class="two-buttons"
+				>
+					<button
+						nzBlock
+						nz-button
+						nzType="default"
+						(click)="currentStep.set(currentStep() - 1)"
+					>
+						Back
+					</button>
+					<button
+						nzBlock
+						nz-button
+						nzType="default"
+						[disabled]="!pipelineVersion()"
+						(click)="saveExperiment(false)"
+					>
+						Save (run later)</button
+					><button
+						nzBlock
+						nz-button
+						nzType="primary"
+						[disabled]="!pipelineVersion()"
+						(click)="saveExperiment(true)"
+					>
+						Run now
+						<app-price [minMax]="priceResource"></app-price>
+					</button>
+				</nz-form-control>
+			</nz-form-item>
+		</form>
+	}
+}

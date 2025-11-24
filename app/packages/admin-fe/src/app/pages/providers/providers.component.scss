@@ -1,0 +1,32 @@
+svg,
+img {
+	height: 80px;
+	margin-top: 12px;
+}
+
+//  make all svg images white
+img {
+	filter: brightness(0) invert(1);
+}
+
+nz-card {
+	background: var(--primary-color);
+	border: rgba(0, 0, 0, 0.2);
+	nz-card-meta {
+		::ng-deep .ant-card-meta-title {
+			color: white;
+			text-align: center;
+		}
+	}
+	::ng-deep .ant-card-cover {
+		padding-top: 1px;
+	}
+
+	&:hover {
+		filter: brightness(1.14);
+	}
+}
+
+.name {
+	view-transition-name: name;
+}

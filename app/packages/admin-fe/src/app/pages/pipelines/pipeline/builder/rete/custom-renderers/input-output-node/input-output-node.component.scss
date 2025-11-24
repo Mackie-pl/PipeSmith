@@ -1,0 +1,105 @@
+$node-width: 200px;
+$socket-margin: 6px;
+$socket-size: 16px;
+
+:host {
+	display: block;
+	background: #888;
+	border: 2px solid grey;
+	border-radius: 25px;
+	cursor: pointer;
+	box-sizing: border-box;
+	width: 40px;
+	height: 40px;
+	padding-bottom: 6px;
+	position: relative;
+	user-select: none;
+	&.edited {
+		&:after {
+			content: "";
+			width: 12px;
+			height: 12px;
+			background: #ff7b00;
+			border-radius: 50%;
+			position: absolute;
+			top: 0;
+			right: 0;
+		}
+	}
+	&:hover {
+		background: #666;
+	}
+	&.selected {
+		border-color: #1890ff;
+	}
+	.title {
+		color: white;
+		font-size: 18px;
+		padding: 0px;
+		width: 36px;
+		height: 36px;
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		svg {
+			width: 24px;
+			height: 24px;
+			path {
+				stroke: white;
+				stroke-width: 2px;
+			}
+		}
+	}
+	.output {
+		position: absolute;
+		top: 0px;
+		left: 0px;
+		right: 0px;
+		bottom: 0px;
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+	}
+	.input {
+		position: absolute;
+		top: 0px;
+		left: 0px;
+		right: 0px;
+		bottom: 0px;
+		display: flex;
+		justify-content: flex-start;
+		align-items: center;
+	}
+	.output-socket {
+		text-align: right;
+		transform: translateX(11px);
+		height: 16px;
+		display: inline-block;
+	}
+	.input-socket {
+		text-align: left;
+		transform: translateX(-11px);
+		height: 16px;
+		display: inline-block;
+	}
+	.input-title,
+	.output-title {
+		vertical-align: middle;
+		color: white;
+		display: inline-block;
+		font-family: sans-serif;
+		font-size: 14px;
+		margin: $socket-margin;
+		line-height: $socket-size;
+		// display: none;
+	}
+	.input-control {
+		z-index: 1;
+		width: calc(100% - #{$socket-size + 2 * $socket-margin});
+		vertical-align: middle;
+		display: inline-block;
+	}
+	.control {
+		padding: $socket-margin calc($socket-size / 2) + $socket-margin;
+	}
+}

@@ -1,0 +1,25 @@
+{
+  "name": "pipesmith",
+  "private": true,
+  "workspaces": [
+    "packages/be",
+    "packages/admin-fe"
+  ],
+  "scripts": {
+    "dev": "bun --workspace packages/be dev",
+    "dev-wsl": "bun --workspace packages/be dev-wsl",
+    "prisma-studio": "bun --workspace packages/be prisma-studio"
+  },
+  "trustedDependencies": [
+    "@parcel/watcher",
+    "@prisma/client",
+    "@prisma/engines",
+    "esbuild",
+    "lmdb",
+    "msgpackr-extract",
+    "prisma",
+    "protobufjs",
+    "rete",
+    "unrs-resolver"
+  ]
+}

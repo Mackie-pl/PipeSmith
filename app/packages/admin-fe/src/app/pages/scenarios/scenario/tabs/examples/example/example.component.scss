@@ -1,0 +1,29 @@
+.asset-item {
+	nz-form-control {
+		&::ng-deep {
+			.ant-form-item-control-input-content {
+				display: flex;
+				align-items: center;
+				border: 1px solid #1890ff;
+				border-radius: 4px;
+				padding: 0 8px;
+				background-color: #eee;
+			}
+		}
+		span {
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+	}
+}
+
+nz-form-label {
+	white-space: wrap;
+	&::ng-deep {
+		label {
+			height: auto;
+			align-items: flex-start;
+		}
+	}
+}

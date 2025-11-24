@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "RunStepLLMData" ALTER COLUMN "costMicro" SET DATA TYPE BIGINT;

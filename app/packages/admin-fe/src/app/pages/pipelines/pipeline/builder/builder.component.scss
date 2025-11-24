@@ -1,0 +1,109 @@
+:host {
+	display: block;
+	position: relative;
+}
+
+.rete {
+	width: 100%;
+	height: 80vh;
+	min-height: 400px;
+}
+
+app-inspector {
+	position: absolute;
+	right: 24px;
+	top: 24px;
+	bottom: 24px;
+	width: 360px;
+	border-radius: 8px;
+	box-shadow: 0 0 10px 8px rgba(0, 0, 0, 0.06);
+	border: 2px solid #1890ff;
+	background-color: #fff;
+	overflow-y: scroll;
+	transition:
+		opacity 200ms ease-in,
+		transform 200ms ease-in;
+	@starting-style {
+		opacity: 0;
+	}
+}
+
+.enter-animation {
+	animation: slide-fade 300ms;
+}
+@keyframes slide-fade {
+	from {
+		opacity: 0;
+		transform: translateX(50px);
+	}
+	to {
+		opacity: 1;
+		transform: translateX(0);
+	}
+}
+
+.leaving {
+	opacity: 0;
+	transform: translateX(20px);
+	transition:
+		opacity 200ms ease-out,
+		transform 200ms ease-out;
+}
+
+.buttons {
+	display: flex;
+	gap: 12px;
+	&.hidden {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
+.unsaved-icon {
+	color: #ff7b00;
+	margin-left: -6px;
+	transform: translateY(-15px);
+	z-index: 2;
+	position: relative;
+}
+
+nz-alert::ng-deep > .ant-alert {
+	padding: 4px 15px;
+}
+
+nz-select {
+	margin-left: -2px;
+	z-index: 1;
+}
+
+nz-icon {
+	&.second {
+		position: absolute;
+		top: 4px;
+		left: 12px;
+	}
+	&.third {
+		position: absolute;
+		top: 14px;
+		left: 12px;
+	}
+	&.inside-select {
+		left: 0px;
+		&.third {
+			top: 12px;
+		}
+	}
+}
+
+.save-version {
+	position: relative;
+	z-index: 2;
+}
+
+nz-empty {
+	position: absolute;
+	top: 0px;
+	left: 0px;
+	height: 100%;
+	width: 100%;
+}

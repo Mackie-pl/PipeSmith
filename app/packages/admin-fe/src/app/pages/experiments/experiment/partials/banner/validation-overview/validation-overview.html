@@ -1,0 +1,20 @@
+<div>
+	<nz-segmented
+		[nzOptions]="segmentedOptions"
+		nzVertical
+		[(ngModel)]="view"
+	/>
+</div>
+<div class="content">
+	@switch (view()) {
+		@case ("chart") {
+			<div nz-flex [nzGap]="32" nzJustify="center" nzAlign="center">
+				<app-chart [run]="run()"></app-chart>
+				<app-legend [run]="run()"></app-legend>
+			</div>
+		}
+		@case ("errors") {
+			<app-errors [run]="run()"></app-errors>
+		}
+	}
+</div>

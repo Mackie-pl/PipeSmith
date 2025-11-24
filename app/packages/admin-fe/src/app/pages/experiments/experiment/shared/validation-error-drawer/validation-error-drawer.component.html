@@ -1,0 +1,24 @@
+<h2>Suggestions</h2>
+@for (suggestion of suggestions(); track suggestion.title) {
+	<div class="suggestion">
+		<div>
+			<h3>{{ suggestion.title }}</h3>
+			<p>{{ suggestion.text }}</p>
+		</div>
+		@for (button of suggestion.buttons; track button.text) {
+			<button
+				nzSize="large"
+				nz-button
+				[nzType]="button.primary ? 'primary' : 'default'"
+				[routerLink]="button.href"
+			>
+				@if (button.href) {
+					<nz-icon nzType="link"></nz-icon>
+				}
+				{{ button.text }}
+			</button>
+		}
+	</div>
+} @empty {
+	<p>No suggestions</p>
+}

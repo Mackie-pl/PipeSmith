@@ -1,0 +1,7 @@
+@for (item of legendEntries(); track $index) {
+	<div class="legend-item">
+		<div class="color {{ item.color }}"></div>
+		{{ item.label }}
+		<span nz-typography nzType="secondary">({{ item.count }})</span>
+	</div>
+}

@@ -1,0 +1,120 @@
+services:
+  postgres:
+    image: ankane/pgvector
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  prisma-studio:
+    image: oven/bun:alpine
+    working_dir: /app/packages/be
+    volumes:
+      - ./app/packages/be:/app/packages/be
+    command: bun install && bun prisma studio --port 5555 --browser none
+    ports:
+      - "5555:5555"
+    expose:
+      - 5555
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: db
+      DATABASE_URL: "postgresql://user:password@postgres:5432/db"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ssl-generator:
+    image: stakater/ssl-certs-generator
+    environment:
+      - SSL_SUBJECT=${PROJECT_NAME}.localhost
+    volumes:
+      - ./certs:/certs
+
+  app:
+    build:
+      context: ./app
+      dockerfile: ../Dockerfile.app
+      args:
+        - BUILD_ENV=${BUILD_ENV}
+    ports:
+      - "3000:3000"
+    entrypoint: []
+    volumes:
+      - ./app:/app
+      - ./certs:/app/packages/be/certs
+      - node_modules:/app/node_modules
+      - be_node_modules:/app/packages/be/node_modules
+    working_dir: /app
+    environment:
+      DATABASE_URL: "postgresql://user:password@postgres:5432/db"
+      OTEL_SERVICE_NAME: elysia-app
+      CHOKIDAR_USEPOLLING: 1
+    expose:
+      - 3000
+    extra_hosts:
+      - "${PROJECT_NAME}.localhost:127.0.0.1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ssl-generator:
+        condition: service_completed_successfully
+
+  # python-services:
+  #   build:
+  #     context: ./python-services
+  #     dockerfile: ./Dockerfile
+  #   ports:
+  #     - "8000:8000"
+  #   volumes:
+  #     - .:/python-services
+  #   working_dir: /python-services
+  #   environment:
+  #     - PYTHONUNBUFFERED=1
+
+  signoz:
+    image: signoz/signoz:latest
+    ports:
+      - "3301:3301" # SigNoz UI
+      - "4317:4317" # OTLP receiver
+    volumes:
+      - signoz-data:/var/lib/signoz
+
+  vllm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    runtime: nvidia
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    environment:
+      - HUGGING_FACE_HUB_TOKEN=${HUGGING_FACE_HUB_TOKEN}
+    ports:
+      - "8000:8000"
+    ipc: host
+    command: --model HuggingFaceTB/SmolVLM2-2.2B-Instruct --max-model-len 2480 --gpu-memory-utilization 0.8 --trust-remote-code --limit-mm-per-prompt '{"image":2, "video":0}' --max-num-seqs 1 --enforce-eager
+    # command: --model microsoft/Phi-3.5-vision-instruct --max-model-len 4096 --trust-remote-code --limit-mm-per-prompt image=2
+    # command: --model google/gemma-3-4b-it --max-model-len 2480 --gpu-memory-utilization 0.8 --trust-remote-code --limit-mm-per-prompt '{"image":2, "video":0}' --max-num-seqs 1 --enforce-eager
+
+volumes:
+  node_modules:
+  be_node_modules:
+  pgdata:
+  signoz-data:

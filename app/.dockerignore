@@ -1,0 +1,38 @@
+# Dependencies
+node_modules
+**/node_modules
+packages/*/node_modules
+bun.lockb
+
+# Build outputs
+dist
+build
+.next
+.output
+
+# Development
+.env.local
+.env.*.local
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Testing
+coverage
+.nyc_output
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Temporary files
+*.tmp
+.cache

@@ -1,0 +1,114 @@
+<div class="inner">
+	@if (run(); as run) {
+		@switch (status()) {
+			@case ("PENDING") {
+				<h2>Your run is pending...</h2>
+			}
+			@case ("INIT") {
+				<h2>Your run is initializing...</h2>
+			}
+			@case ("RUNNING") {
+				<h2>Your experiment is running...</h2>
+				<p>
+					Started at {{ run.createdAt | date: "medium" }} ({{
+						run.createdAt | dateAgo
+					}})
+				</p>
+			}
+			@case ("COMPLETED") {
+				<h2>You've completed the last run.</h2>
+				<p>
+					Started at {{ run.createdAt | date: "medium" }} ({{
+						run.createdAt | dateAgo
+					}})
+				</p>
+				<p>
+					Completed at {{ run.endedAt | date: "medium" }} ({{
+						run.endedAt | dateAgo
+					}})
+				</p>
+				<p>
+					<strong> Took {{ duration() | duration }} </strong> and
+					<strong class="money-text">
+						{{ run.totalCostNano | appCost }}
+					</strong>
+				</p>
+				<div class="button-container">
+					<button
+						nz-button
+						nzType="primary"
+						(click)="seeBelow.emit()"
+					>
+						<nz-icon nzType="eye" />see below
+					</button>
+					<button
+						nz-button
+						nzType="default"
+						(click)="openOnNewTab.emit()"
+					>
+						<nz-icon nzType="export" />open on new tab
+					</button>
+				</div>
+			}
+			@case ("FAILED") {
+				<h2>The last run sadly has failed</h2>
+			}
+			@case ("CANCELED") {
+				<h2>You've canceled the last run.</h2>
+				<p>
+					Started at {{ run.createdAt | date: "medium" }} ({{
+						run.createdAt | dateAgo
+					}})
+				</p>
+				<p>
+					Canceled at {{ run.endedAt | date: "medium" }} ({{
+						run.endedAt | dateAgo
+					}})
+				</p>
+			}
+			@default {
+				....
+			}
+		}
+		<app-progress
+			[run]="run"
+			[runStepUpdates]="runStepUpdates() || null"
+		></app-progress>
+		@if (run.status === "RUNNING") {
+			<button
+				class="more-button not-success-bar"
+				nz-button
+				nzNoAnimation
+				nzType="text"
+				nz-dropdown
+				[nzDropdownMenu]="menu"
+				nzPlacement="bottomRight"
+			>
+				<nz-icon nzType="more" nzTheme="outline" />
+			</button>
+			<nz-dropdown-menu #menu="nzDropdownMenu">
+				<ul nz-menu>
+					<li nz-menu-item (click)="cancelRun.emit()">Cancel run</li>
+				</ul>
+			</nz-dropdown-menu>
+		}
+	} @else {
+		@if (experimentStarting()) {
+			<h2>Experiment is starting...</h2>
+			<app-progress [run]="null" [runStepUpdates]="null"></app-progress>
+		} @else {
+			<h2>There are no runs yet.</h2>
+			<button
+				nz-button
+				nzSize="large"
+				nzType="primary"
+				(click)="runExperiment.emit()"
+			>
+				Run experiment now!
+			</button>
+		}
+	}
+	@if (run()?.status === "COMPLETED" && !experimentStarting()) {
+		<app-validation-overview [run]="run()"></app-validation-overview>
+	}
+</div>

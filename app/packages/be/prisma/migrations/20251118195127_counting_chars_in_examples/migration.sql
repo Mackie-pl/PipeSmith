@@ -1,0 +1,7 @@
+-- AlterTable
+ALTER TABLE "Example" ADD COLUMN     "inputDataCharsCount" INTEGER NOT NULL DEFAULT 0;
+
+-- AlterTable
+ALTER TABLE "Scenario" ADD COLUMN     "avgChars" DOUBLE PRECISION DEFAULT 0,
+ADD COLUMN     "maxChars" INTEGER DEFAULT 0,
+ADD COLUMN     "minChars" INTEGER DEFAULT 0;

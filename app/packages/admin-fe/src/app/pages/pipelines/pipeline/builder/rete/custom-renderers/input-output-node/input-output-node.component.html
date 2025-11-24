@@ -1,0 +1,84 @@
+<div class="title" data-testid="title">
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width="800px"
+		height="800px"
+		viewBox="0 0 24 24"
+		fill="none"
+	>
+		<path
+			d="M6 8V5C6 4.44772 6.44772 4 7 4H17C17.5523 4 18 4.44772 18 5V19C18 19.5523 17.5523 20 17 20H7C6.44772 20 6 19.5523 6 19V16M6 12H13M13 12L10.5 9.77778M13 12L10.5 14.2222"
+			stroke="#464455"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+		/>
+	</svg>
+</div>
+<div
+	class="output"
+	*ngFor="let output of data.outputs | keyvalue : sortByIndex"
+	[attr.data-testid]="'output-' + output.key"
+>
+	<div class="output-title" data-testid="output-title">
+		{{ output.value?.label }}
+	</div>
+	<div
+		class="output-socket"
+		refComponent
+		[data]="{
+			type: 'socket',
+			side: 'output',
+			key: output.key,
+			nodeId: data.id,
+			payload: output.value?.socket,
+			seed: seed
+		}"
+		[emit]="emit"
+		data-testid="output-socket"
+	></div>
+</div>
+<div
+	class="control"
+	*ngFor="let control of data.controls | keyvalue : sortByIndex"
+	refComponent
+	[data]="{ type: 'control', payload: control.value }"
+	[emit]="emit"
+	[attr.data-testid]="'control-' + control.key"
+></div>
+<div
+	class="input"
+	*ngFor="let input of data.inputs | keyvalue : sortByIndex"
+	[attr.data-testid]="'input-' + input.key"
+>
+	<div
+		class="input-socket"
+		refComponent
+		[data]="{
+			type: 'socket',
+			side: 'input',
+			key: input.key,
+			nodeId: data.id,
+			payload: input.value?.socket,
+			seed: seed
+		}"
+		[emit]="emit"
+		data-testid="input-socket"
+	></div>
+	<div
+		class="input-title"
+		data-testid="input-title"
+		*ngIf="!input.value?.control || !input.value?.showControl"
+	>
+		{{ input.value?.label }}
+	</div>
+	<div
+		class="input-control"
+		[style.display]="
+			input.value?.control && input.value?.showControl ? '' : 'none'
+		"
+		refComponent
+		[data]="{ type: 'control', payload: input.value?.control }"
+		[emit]="emit"
+		data-testid="input-control"
+	></div>
+</div>

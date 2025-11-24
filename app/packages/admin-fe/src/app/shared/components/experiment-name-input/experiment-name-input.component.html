@@ -1,0 +1,39 @@
+<ng-form nz-form #form="ngForm">
+	<nz-form-item>
+		<nz-form-control nzHasFeedback [nzErrorTip]="errorTip">
+			<input
+				nz-input
+				placeholder="Enter name for cloned experiment"
+				[(ngModel)]="_name"
+				required
+				[appDuplicateName]="otherExperiments()"
+				name="experiment-name"
+				type="text"
+			/>
+		</nz-form-control>
+	</nz-form-item>
+	<button
+		nz-button
+		nzType="link"
+		(click)="changeNameToUseDate()"
+		[disabled]="_name().trim() === ''"
+	>
+		Use date
+	</button>
+	<button
+		nz-button
+		nzType="link"
+		(click)="changeNameToUseVersion()"
+		[disabled]="_name().trim() === ''"
+	>
+		Use version
+	</button>
+</ng-form>
+<ng-template #errorTip let-control>
+	@if (control.errors?.["required"]) {
+		Name is required.
+	}
+	@if (control.errors?.["duplicate"]) {
+		Name already exists.
+	}
+</ng-template>

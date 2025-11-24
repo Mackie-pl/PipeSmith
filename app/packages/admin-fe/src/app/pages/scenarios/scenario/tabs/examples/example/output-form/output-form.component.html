@@ -1,0 +1,46 @@
+@for (field of fields(); track $index) {
+<nz-form-item>
+	<nz-form-label [nzSpan]="5">
+		{{ field.name }}
+	</nz-form-label>
+	<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
+		@switch (field.type) { @case ('string') {
+		<input
+			nz-input
+			name="name{{ $index }}"
+			[(ngModel)]="field.value"
+			[required]="!!field.required"
+			(ngModelChange)="emitSchemaChange()"
+		/>
+		} @case ('number') {
+		<nz-input-number
+			name="name{{ $index }}"
+			[(ngModel)]="field.value"
+			[nzMin]="field.min || -Infinity"
+			[nzMax]="field.max || Infinity"
+			[required]="!!field.required"
+			(ngModelChange)="emitSchemaChange()"
+		/>
+		} }
+	</nz-form-control>
+</nz-form-item>
+@if (field.type === 'object') {
+<div class="nested-schema">
+	<app-output-form
+		[path]="path() + '.' + $index"
+		[parentName]="field.name"
+		[outputJSON]="field.nestedObj"
+		(outputJSONChange)="emitSchemaChange()"
+		[outputSchema]="field.nestedSchema"
+	></app-output-form>
+</div>
+} }
+
+<!-- <nz-form-item>
+	<nz-form-label [nzSpan]="5">New field</nz-form-label>
+	<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
+		<button nz-button nzType="primary" type="button" (click)="addField()">
+			Add field @if (parentName()) { &nbsp;(to {{ parentName() }}) }
+		</button>
+	</nz-form-control>
+</nz-form-item> -->

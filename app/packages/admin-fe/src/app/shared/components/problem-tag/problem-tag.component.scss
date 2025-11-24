@@ -1,0 +1,11 @@
+:host {
+	display: inline-block;
+	border-radius: 4px;
+	background: red;
+	color: white;
+	padding: 0 4px;
+	cursor: pointer;
+	&:hover {
+		background: #ff4d4f;
+	}
+}

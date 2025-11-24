@@ -1,0 +1,19 @@
+<form nz-form>
+	<nz-form-item>
+		<nz-form-label nzSpan="8"> First row as header </nz-form-label>
+		<nz-form-control nzSpan="8">
+			<nz-switch
+				name="first-row-as-header-switch"
+				[(ngModel)]="firstRowAsHeader"
+			></nz-switch>
+		</nz-form-control>
+	</nz-form-item>
+</form>
+@if (!previewRows()) {
+	<input type="file" (change)="handleChange($event)" />
+} @else {
+	<app-csv-preview
+		[rows]="previewRows()"
+		[firstRowAsHeader]="firstRowAsHeader()"
+	></app-csv-preview>
+}

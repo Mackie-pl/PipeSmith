@@ -1,0 +1,103 @@
+<nz-steps [nzCurrent]="step()">
+	<nz-step nzTitle="Name"></nz-step>
+	<nz-step nzTitle="URL"></nz-step>
+	<nz-step nzTitle="Settings"></nz-step>
+</nz-steps>
+<ng-form nz-form>
+	@switch (step()) {
+		@case (0) {
+			<nz-form-item>
+				<nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="name"
+					>Name</nz-form-label
+				>
+				<nz-form-control [nzSm]="14" [nzXs]="24">
+					<input nz-input [(ngModel)]="name" name="name" id="name" />
+				</nz-form-control>
+			</nz-form-item>
+		}
+		@case (1) {
+			<nz-form-item>
+				<nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="url"
+					>URL</nz-form-label
+				>
+				<nz-form-control [nzSm]="14" [nzXs]="24">
+					<input nz-input [(ngModel)]="url" name="url" id="url" />
+				</nz-form-control>
+			</nz-form-item>
+		}
+		@case (2) {
+			<nz-form-item>
+				<nz-form-label [nzSm]="12" [nzXs]="24" nzFor="autoPing"
+					>Auto ping</nz-form-label
+				>
+				<nz-form-control [nzSm]="12" [nzXs]="24">
+					<nz-switch
+						[(ngModel)]="autoPing"
+						name="autoPing"
+						id="autoPing"
+					/>
+				</nz-form-control>
+			</nz-form-item>
+			<nz-form-item>
+				<nz-form-label [nzSm]="12" [nzXs]="24" nzFor="autoPingInterval"
+					>Auto ping interval (s)</nz-form-label
+				>
+				<nz-form-control [nzSm]="12" [nzXs]="24">
+					<nz-input-number
+						[nzDisabled]="!autoPing()"
+						nzMin="1"
+						nzMax="3600"
+						[(ngModel)]="autoPingInterval"
+						name="autoPingInterval"
+						id="autoPingInterval"
+					/>
+				</nz-form-control>
+			</nz-form-item>
+			<nz-form-item>
+				<nz-form-label
+					[nzSm]="12"
+					[nzXs]="24"
+					nzFor="autoPinModelsOnEntry"
+					>Pin models on entry</nz-form-label
+				>
+				<nz-form-control [nzSm]="12" [nzXs]="24">
+					<nz-switch
+						[(ngModel)]="autoPinModelsOnEntry"
+						name="autoPinModelsOnEntry"
+						id="autoPinModelsOnEntry"
+					/>
+				</nz-form-control>
+			</nz-form-item>
+			<nz-form-item>
+				<nz-form-label [nzSm]="12" [nzXs]="24" nzFor="autoPinModels"
+					>Auto pin models (periodically)</nz-form-label
+				>
+				<nz-form-control [nzSm]="12" [nzXs]="24">
+					<nz-switch
+						[(ngModel)]="autoPinModels"
+						name="autoPinModels"
+						id="autoPinModels"
+					/>
+				</nz-form-control>
+			</nz-form-item>
+			<nz-form-item>
+				<nz-form-label
+					[nzSm]="12"
+					[nzXs]="24"
+					nzFor="autoPinModelsInterval"
+					>Auto pin models interval (s)</nz-form-label
+				>
+				<nz-form-control [nzSm]="12" [nzXs]="24">
+					<nz-input-number
+						[nzDisabled]="!autoPinModels()"
+						nzMin="1"
+						nzMax="3600"
+						[(ngModel)]="autoPinModelsInterval"
+						name="autoPinModelsInterval"
+						id="autoPinModelsInterval"
+					/>
+				</nz-form-control>
+			</nz-form-item>
+		}
+	}
+</ng-form>

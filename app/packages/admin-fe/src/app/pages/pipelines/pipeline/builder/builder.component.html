@@ -1,0 +1,99 @@
+<div
+	class="buttons"
+	[class.hidden]="
+		pipelineResource.isLoading() || pipelineResource.value()?.item === null
+	"
+>
+	<button nz-button nzType="primary" (click)="addNode()">
+		<nz-icon nzType="plus" />
+		Add new node
+	</button>
+	<nz-badge [nzCount]="reteService.areNodesEdited() ? iconTemplate : 0">
+		<button
+			nz-button
+			nzType="primary"
+			(click)="savePipeline()"
+			class="save-version"
+		>
+			<nz-icon nzType="save" />
+			Save version
+		</button>
+		<nz-select
+			[nzShowArrow]="false"
+			[(ngModel)]="versionType"
+			[nzCustomTemplate]="defaultTemplate"
+		>
+			<nz-option nzCustomContent nzValue="patch" nzLabel="Patch">
+				Patch
+			</nz-option>
+			<nz-option nzCustomContent nzValue="minor" nzLabel="Minor">
+				Minor
+			</nz-option>
+			<nz-option nzCustomContent nzValue="major" nzLabel="Major">
+				Major
+			</nz-option>
+		</nz-select>
+	</nz-badge>
+	<button nz-button nzType="primary" (click)="runPipeline()">
+		<nz-icon nzType="play-circle" />Run
+	</button>
+
+	<ng-template #defaultTemplate let-selected>
+		as {{ selected.nzValue }} update (to {{ nextVersion() }})
+	</ng-template>
+	<!-- TODO errors could point to nodes/fields on click -->
+	@if (alertService.errorMsg()) {
+		<nz-alert
+			nzType="error"
+			nzShowIcon
+			[nzMessage]="alertService.errorMsg()"
+		></nz-alert>
+	} @else if (alertService.warningMsg()) {
+		<nz-alert
+			nzType="warning"
+			nzShowIcon
+			[nzMessage]="alertService.warningMsg()"
+		></nz-alert>
+	}
+</div>
+<ng-template #iconTemplate>
+	<nz-icon nzType="exclamation-circle" nzTheme="fill" class="unsaved-icon" />
+</ng-template>
+<div class="rete" #rete></div>
+@if (reteService.selectedNodeAfterDrag(); as node) {
+	<app-inspector
+		animate.enter="enter-animation"
+		animate.leave="leaving"
+		[node]="node"
+		[modelsResponse]="modelVariantsResource.value()"
+		(update)="update()"
+		(loaded)="reteService.lastLoaded.set(node)"
+		(unloaded)="reteService.lastLoaded.set(null)"
+	></app-inspector>
+}
+@if (
+	pipelineResource.value()?.item === null &&
+	pipelineResource.isLoading() === false
+) {
+	<nz-empty
+		nzNotFoundImage="images/empty/empty-pipeline.svg"
+		[nzNotFoundContent]="contentTpl"
+		[nzNotFoundFooter]="footerTpl"
+	>
+		<ng-template #contentTpl>
+			<!-- <h2>No pipeline found!</h2> -->
+		</ng-template>
+		<ng-template #footerTpl>
+			<button
+				nz-button
+				nzSize="large"
+				nzType="primary"
+				[routerLink]="['/pipelines']"
+			>
+				Create Now
+			</button>
+		</ng-template>
+	</nz-empty>
+} @else if (pipelineResource.error()) {
+	<app-error></app-error>
+}

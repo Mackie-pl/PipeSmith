@@ -1,0 +1,47 @@
+@for (field of fields(); track $index) {
+<nz-form-item>
+	<nz-form-label [nzSpan]="5">
+		<input
+			nz-input
+			[(ngModel)]="field.name"
+			[name]="'name' + $index + '' + path()"
+			required
+			[attr.name]="'name' + $index + '' + path()"
+			(ngModelChange)="emitSchemaChange()"
+		/>
+	</nz-form-label>
+	<nz-select
+		[(ngModel)]="field.type"
+		(ngModelChange)="emitSchemaChange()"
+		[name]="'type' + $index + '' + path()"
+	>
+		@for (type of schemaFieldTypes; track $index) {
+		<nz-option [nzValue]="type" [nzLabel]="type"></nz-option>
+		}
+	</nz-select>
+	<label
+		nz-checkbox
+		[(ngModel)]="field.required"
+		[name]="'required' + $index + '' + path()"
+		(ngModelChange)="emitSchemaChange()"
+		>Required</label
+	>
+</nz-form-item>
+@if (field.type === 'object') {
+<div class="nested-schema">
+	<app-output-schema-form
+		[path]="path() + '.' + $index"
+		[parentName]="field.name"
+		[outputSchemaJSON]="field"
+	></app-output-schema-form>
+</div>
+} }
+
+<nz-form-item>
+	<nz-form-label [nzSpan]="5">New field</nz-form-label>
+	<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
+		<button nz-button nzType="primary" type="button" (click)="addField()">
+			Add field @if (parentName()) { &nbsp;(to {{ parentName() }}) }
+		</button>
+	</nz-form-control>
+</nz-form-item>

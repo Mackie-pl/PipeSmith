@@ -1,0 +1,46 @@
+:host {
+	display: block;
+}
+
+tbody tr {
+	&.validation-success {
+		td:first-child {
+			box-shadow: inset 5px 0 0 0px green;
+		}
+	}
+	&.validation-error {
+		td:first-child {
+			box-shadow: inset 5px 0 0 0px red;
+		}
+	}
+
+	&.FAILED {
+		background-color: rgba(255, 0, 0, 0.1);
+	}
+}
+
+.actual-output::ng-deep {
+	* {
+		padding: 2px 0;
+	}
+	ins,
+	del,
+	.error {
+		background: red;
+		border-radius: 4px;
+		color: white;
+	}
+}
+
+.failed-example {
+	background: red;
+	border-radius: 4px;
+	color: white;
+	border: 1px solid rgb(226, 0, 0);
+	font-weight: bold;
+	padding: 4px 12px;
+}
+
+td {
+	white-space: pre-wrap;
+}

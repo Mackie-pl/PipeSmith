@@ -1,0 +1,56 @@
+<nz-table #basicTable [nzData]="examplesTableData() || []">
+	<thead>
+		<tr>
+			<th>Example</th>
+			<th>Problems</th>
+			<th>Expected</th>
+			<th>Actual output</th>
+		</tr>
+	</thead>
+	<tbody>
+		@for (example of examplesTableData(); track example.exampleId) {
+			<tr
+				[class]="example.status"
+				[class.validation-error]="example.problems?.length"
+				[class.validation-success]="
+					!example.problems?.length && example.status === 'COMPLETED'
+				"
+			>
+				<td>{{ example.content | appExampleContentStringify }}</td>
+				@if (example.status === "FAILED") {
+					<td colspan="3">
+						<span class="failed-example">
+							{{ example.generalErrorStr || "Unknown error" }}
+						</span>
+					</td>
+				} @else {
+					<td>
+						@for (problem of example.problems; track problem.id) {
+							<app-problem-tag
+								(click)="openValidationError(problem)"
+								[error]="problem"
+							/>
+						}
+					</td>
+					<td
+						[innerHTML]="
+							example.expected | appExperimentResultStringify
+						"
+					></td>
+					<td>
+						<span
+							class="actual-output"
+							[innerHTML]="
+								example.output
+									| appExperimentResultStringify
+									| appDiff
+										: (example.expected
+												| appExperimentResultStringify)
+							"
+						></span>
+					</td>
+				}
+			</tr>
+		}
+	</tbody>
+</nz-table>

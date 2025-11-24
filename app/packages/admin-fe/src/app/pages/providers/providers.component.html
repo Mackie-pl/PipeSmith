@@ -1,0 +1,102 @@
+<div nz-flex [nzVertical]="true" [nzGap]="16">
+	<div nz-flex [nzGap]="16">
+		<nz-card
+			nzHoverable
+			style="width: 240px"
+			[nzCover]="vllmLogo"
+			(click)="addNewProviderWithWizard(WizardType.VLLM)"
+		>
+			<nz-card-meta nzTitle="use vLLM"></nz-card-meta>
+		</nz-card>
+		<ng-template #vllmLogo>
+			<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+				<path d="M0 4.973h9.324V23L0 4.973z" fill="#fff" />
+				<path
+					d="M13.986 4.351L22.378 0l-6.216 23H9.324l4.662-18.649z"
+					fill="#fff"
+				/>
+			</svg>
+		</ng-template>
+		<nz-card
+			nzHoverable
+			style="width: 240px"
+			[nzCover]="openRouterLogo"
+			(click)="addNewProviderWithWizard(WizardType.OPEN_ROUTER)"
+		>
+			<nz-card-meta nzTitle="use OpenRouter"></nz-card-meta>
+		</nz-card>
+		<ng-template #openRouterLogo>
+			<img src="images/provider-logos/openrouter.svg" />
+		</ng-template>
+	</div>
+	<button nz-button nzType="primary" (click)="addNewProvider()">
+		Add new provider manually
+	</button>
+
+	<nz-list
+		nzAlign="center"
+		nzBordered
+		[nzLoading]="providersResource.isLoading()"
+	>
+		@for (item of providersWithState(); track item.id) {
+			<nz-list-item>
+				<!-- <span nz-typography
+      ><mark>{{ item.id }}</mark></span
+    > -->
+				<div class="name">
+					{{ item.name }}
+					@if (item.state.isRunning) {
+						<nz-tag style="margin-left: 8px" nzColor="success"
+							>Running</nz-tag
+						>
+					}
+					@if (item.state.modelsCount) {
+						<nz-tag style="margin-left: 8px" nzColor="success"
+							>{{ item.state.modelsCount }} model(s)
+							available</nz-tag
+						>
+					}
+				</div>
+
+				<ul nz-list-item-actions>
+					<nz-list-item-action>
+						<a [routerLink]="['/providers', item.id]">edit</a>
+					</nz-list-item-action>
+					<nz-list-item-action>
+						<a
+							nz-button
+							[nzSize]="'small'"
+							nzDanger
+							nzType="link"
+							nz-popconfirm
+							nzPopconfirmTitle="Are you sure you want to delete this item?"
+							(nzOnConfirm)="deleteItem(item.id)"
+							>delete</a
+						>
+					</nz-list-item-action>
+				</ul>
+			</nz-list-item>
+		}
+		@if (providersResource.value().length === 0) {
+			<nz-list-empty />
+		}
+	</nz-list>
+</div>
+<nz-modal
+	[(nzVisible)]="isModalVisible"
+	nzTitle="Add new provider"
+	(nzOnCancel)="handleCancel()"
+	(nzOnOk)="handleOk()"
+>
+	<ng-container *nzModalContent>
+		<div nz-flex [nzVertical]="true" [nzGap]="16">
+			<textarea
+				#textarea
+				[(ngModel)]="newProviderName"
+				nz-input
+				placeholder="Enter provider name"
+				nzAutosize
+			></textarea>
+		</div>
+	</ng-container>
+</nz-modal>

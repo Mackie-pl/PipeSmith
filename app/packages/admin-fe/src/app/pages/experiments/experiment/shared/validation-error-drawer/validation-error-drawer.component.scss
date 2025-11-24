@@ -1,0 +1,15 @@
+:host {
+	display: block;
+}
+
+.suggestion {
+	border-radius: 8px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+	padding: 12px 24px 4px 24px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	& > div {
+		flex: 1;
+	}
+}

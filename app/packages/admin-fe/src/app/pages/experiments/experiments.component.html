@@ -1,0 +1,45 @@
+<div nz-flex [nzVertical]="true" [nzGap]="16">
+	<button
+		nz-button
+		nzSize="large"
+		nzType="primary"
+		[routerLink]="['/experiments/new']"
+	>
+		Add new experiment
+	</button>
+
+	<nz-list nzAlign="center" nzBordered [nzLoading]="experiments.isLoading()">
+		@for (item of experiments.value()?.items; track item.id) {
+			<nz-list-item [routerLink]="['/experiments', item.id]">
+				<!-- <span nz-typography
+      ><mark>{{ item.id }}</mark></span
+    > -->
+				{{ item.name }}
+				@if (item.lastRunAt) {
+					(last run {{ item.lastRunAt | dateAgo }})
+				}
+				<app-status-tag [experiment]="item" />
+				<!-- <ul nz-list-item-actions>
+					<nz-list-item-action>
+						<a [routerLink]="['/experiments', item.id]">edit</a>
+					</nz-list-item-action>
+					<nz-list-item-action>
+						<a
+							nz-button
+							[nzSize]="'small'"
+							nzDanger
+							nzType="link"
+							nz-popconfirm
+							nzPopconfirmTitle="Are you sure you want to delete this item?"
+							(nzOnConfirm)="deleteItem(item.id)"
+							>delete</a
+						>
+					</nz-list-item-action>
+				</ul> -->
+			</nz-list-item>
+		}
+		@if (experiments.value()?.items?.length === 0) {
+			<nz-list-empty />
+		}
+	</nz-list>
+</div>

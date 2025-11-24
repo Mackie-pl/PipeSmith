@@ -1,0 +1,116 @@
+<nz-layout class="app-layout">
+	<nz-sider
+		class="menu-sidebar"
+		nzCollapsible
+		nzWidth="256px"
+		nzBreakpoint="md"
+		[(nzCollapsed)]="isCollapsed"
+		[nzTrigger]="null"
+	>
+		<div class="sidebar-logo">
+			<a href="https://ng.ant.design/" target="_blank">
+				<img
+					src="https://ng.ant.design/assets/img/logo.svg"
+					alt="logo"
+				/>
+				<h1>PipeSmith</h1>
+			</a>
+		</div>
+		<ul
+			nz-menu
+			nzTheme="dark"
+			nzMode="inline"
+			[nzInlineCollapsed]="isCollapsed"
+		>
+			<!-- <li nz-submenu nzOpen nzTitle="ML Tasks" nzIcon="dashboard">
+				<ul>
+					<li nz-menu-item nzMatchRouter>
+						<a routerLink="/ml-tasks/evaluate">Evaluate</a>
+					</li>
+				</ul>
+			</li>
+			<li
+				nz-submenu
+				nzOpen
+				nzTitle="Inference Providers"
+				nzIcon="cloud-server"
+			>
+				<ul>
+					<li nz-menu-item nzMatchRouter>
+						<a routerLink="/inference-providers">Providers</a>
+					</li>
+				</ul>
+			</li> -->
+			<li nz-menu-item nzMatchRouter>
+				<a routerLink="/scenarios">
+					<nz-icon nzType="edit" />
+					<span>Scenarios</span>
+				</a>
+			</li>
+			<li nz-menu-item nzMatchRouter>
+				<a routerLink="/pipelines">
+					<nz-icon nzType="branches" />
+					<span>Pipelines</span>
+				</a>
+			</li>
+			<li nz-menu-item nzMatchRouter>
+				<a routerLink="/experiments">
+					<nz-icon nzType="experiment" />
+					<span>Experiments</span>
+				</a>
+			</li>
+			<li nz-menu-item nzMatchRouter>
+				<a routerLink="/providers">
+					<nz-icon nzType="cloud-server" />
+					<span>Providers</span>
+				</a>
+			</li>
+		</ul>
+	</nz-sider>
+	<nz-layout>
+		<nz-header>
+			<div class="app-header">
+				<span
+					class="header-trigger"
+					(click)="isCollapsed = !isCollapsed"
+				>
+					<nz-icon
+						class="trigger"
+						[nzType]="isCollapsed ? 'menu-unfold' : 'menu-fold'"
+					/>
+				</span>
+			</div>
+		</nz-header>
+		<nz-content>
+			<div class="inner-content">
+				<router-outlet></router-outlet>
+			</div>
+		</nz-content>
+	</nz-layout>
+</nz-layout>
+@if (infoService.infoResource.isLoading()) {
+	<div class="full-screen">
+		<nz-spin nzSimple nzSize="large"></nz-spin>
+		<p>Loading app...</p>
+	</div>
+} @else {
+	@if (infoService.infoResource.error()) {
+		<nz-result nzStatus="error" nzTitle="Connection error">
+			<div nz-result-extra>
+				<button nz-button nzType="primary" (click)="reloadPage()">
+					reload
+				</button>
+			</div>
+		</nz-result>
+	} @else {
+		@if (infoService.infoResource.value()?.dbConnection === false) {
+			<nz-result nzStatus="error" nzTitle="Database connection error">
+				<div nz-result-extra>
+					<button nz-button nzType="primary" (click)="reloadPage()">
+						reload
+					</button>
+				</div>
+			</nz-result>
+		}
+	}
+}

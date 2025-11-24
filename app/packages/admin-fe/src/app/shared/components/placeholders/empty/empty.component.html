@@ -1,0 +1,21 @@
+<nz-empty
+	[nzNotFoundImage]="fullImagePath()"
+	[nzNotFoundContent]="contentTpl"
+	[nzNotFoundFooter]="footerTpl"
+>
+	<ng-template #contentTpl>
+		<!-- <h2>No pipeline found!</h2> -->
+	</ng-template>
+	<ng-template #footerTpl>
+		@if (buttonLink() && buttonText()) {
+			<button
+				nz-button
+				nzSize="large"
+				nzType="primary"
+				[routerLink]="buttonLink()"
+			>
+				{{ buttonText() }}
+			</button>
+		}
+	</ng-template>
+</nz-empty>

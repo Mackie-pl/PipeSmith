@@ -1,0 +1,19 @@
+<p>Adding {{ rows()?.length }} rows</p>
+<nz-table #basicTable [nzData]="rows() || []" [nzPageSize]="maxRowsShown()">
+	<thead>
+		<tr>
+			@for (header of headers(); track $index) {
+				<th>{{ header }}</th>
+			}
+		</tr>
+	</thead>
+	<tbody>
+		@for (row of basicTable.data; track row) {
+			<tr>
+				@for (cell of row; track $index) {
+					<td>{{ cell }}</td>
+				}
+			</tr>
+		}
+	</tbody>
+</nz-table>

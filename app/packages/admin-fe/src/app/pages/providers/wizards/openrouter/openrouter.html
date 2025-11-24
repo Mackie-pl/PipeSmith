@@ -1,0 +1,36 @@
+<nz-steps [nzCurrent]="step()">
+	<nz-step nzTitle="Name"></nz-step>
+	<nz-step nzTitle="API key"></nz-step>
+</nz-steps>
+<ng-form nz-form>
+	@switch (step()) {
+		@case (0) {
+			<nz-form-item>
+				<nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="name"
+					>Name</nz-form-label
+				>
+				<nz-form-control [nzSm]="14" [nzXs]="24">
+					<input nz-input [(ngModel)]="name" name="name" id="name" />
+				</nz-form-control>
+			</nz-form-item>
+		}
+		@case (1) {
+			<nz-form-item>
+				<nz-form-label [nzSm]="6" [nzXs]="24" nzRequired nzFor="apiKey"
+					>API key</nz-form-label
+				>
+				<nz-form-control [nzSm]="14" [nzXs]="24">
+					<input
+						type="password"
+						nz-input
+						[(ngModel)]="apiKey"
+						name="apiKey"
+						required
+						autocomplete="new-password"
+						id="apiKey"
+					/>
+				</nz-form-control>
+			</nz-form-item>
+		}
+	}
+</ng-form>

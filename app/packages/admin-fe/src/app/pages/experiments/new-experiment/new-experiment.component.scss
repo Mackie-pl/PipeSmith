@@ -1,0 +1,18 @@
+:host {
+	display: block;
+}
+
+nz-steps {
+	margin-bottom: 32px;
+}
+
+.two-buttons::ng-deep .ant-form-item-control-input-content {
+	display: flex;
+	gap: 16px;
+}
+[nz-radio] {
+	display: block;
+	height: 32px;
+	line-height: 32px;
+	display: flex;
+}

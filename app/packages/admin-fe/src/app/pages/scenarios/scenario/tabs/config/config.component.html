@@ -1,0 +1,97 @@
+<form nz-form #myForm="ngForm" (ngSubmit)="submitForm()">
+	<nz-form-item>
+		<nz-form-label [nzSpan]="5">Name</nz-form-label>
+		<nz-form-control
+			nzHasFeedback
+			[nzSpan]="12"
+			nzErrorTip="Input is required"
+		>
+			<input
+				nz-input
+				[(ngModel)]="scenario()!.name"
+				name="name"
+				required
+			/>
+		</nz-form-control>
+	</nz-form-item>
+	@if (!defineOutputSchema()) {
+	<nz-form-item>
+		<nz-form-label [nzSpan]="5">Define output schema</nz-form-label>
+		<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
+			<button
+				nz-button
+				type="button"
+				nzType="primary"
+				(click)="defineOutputSchema.set(true)"
+			>
+				Enable
+			</button>
+		</nz-form-control>
+	</nz-form-item>
+	} @if (defineOutputSchema()) {
+	<div class="output-schema-container">
+		<nz-form-item>
+			<nz-form-label [nzSpan]="5">Output type</nz-form-label>
+			<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
+				<nz-radio-group
+					name="expectedOutputType"
+					[(ngModel)]="scenario()!.expectedOutputType"
+				>
+					<label nz-radio-button nzValue="JSON">JSON</label>
+					<label nz-radio-button nzValue="STRING">Text</label>
+				</nz-radio-group>
+			</nz-form-control>
+		</nz-form-item>
+		@if (scenario()?.expectedOutputType === 'JSON') {
+		<nz-form-item>
+			<nz-form-label [nzSpan]="5">Entry mode</nz-form-label>
+			<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
+				<nz-radio-group
+					name="entryMode"
+					[(ngModel)]="jsonSchemaEntryMode"
+					appRadioGroupPref="formVsJSON"
+					[defaultValue]="'JSON'"
+				>
+					<label nz-radio-button nzValue="FORM">Form</label>
+					<label nz-radio-button nzValue="JSON">raw JSON</label>
+				</nz-radio-group>
+			</nz-form-control>
+		</nz-form-item>
+		@if (jsonSchemaEntryMode() === 'FORM') {<app-output-schema-form
+			[(outputSchemaJSON)]="expectedOutput"
+		></app-output-schema-form>
+		} @else if (jsonSchemaEntryMode() === 'JSON') {
+		<app-output-schema-json-code-editor
+			[(outputSchema)]="expectedOutput"
+		></app-output-schema-json-code-editor>
+		} }
+		<nz-form-item>
+			<nz-form-label [nzSpan]="5">Disable output schema</nz-form-label>
+			<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
+				<button
+					nz-button
+					nzType="primary"
+					type="button"
+					nzDanger
+					nz-popconfirm
+					nzPopconfirmTitle="Are you sure you want to disable output schema?"
+					(nzOnConfirm)="defineOutputSchema.set(false)"
+				>
+					Disable & remove
+				</button>
+			</nz-form-control>
+		</nz-form-item>
+	</div>
+
+	}
+	<nz-form-item>
+		<nz-form-control
+			[nzXs]="{ span: 24, offset: 0 }"
+			[nzSm]="{ span: 16, offset: 8 }"
+		>
+			<button nz-button nzType="primary" [disabled]="!myForm.valid">
+				Submit
+			</button>
+		</nz-form-control>
+	</nz-form-item>
+</form>

@@ -1,0 +1,55 @@
+<div nz-flex [nzVertical]="true" [nzGap]="16">
+	@if (provider()) {
+		<button nz-button nzType="primary" (click)="requestAvailableModels()">
+			See available models
+		</button>
+		<input nz-input placeholder="Filter models" [(ngModel)]="filterValue" />
+
+		<nz-list nzAlign="center" nzBordered [nzLoading]="loading()">
+			@for (item of filteredModelsList(); track item.model.name) {
+				<nz-list-item>
+					<!-- <span nz-typography
+			  ><mark>{{ item.id }}</mark></span
+			> -->
+					<div>
+						{{ item.model.name }}
+						@if ("modelId" in item) {
+							<nz-tag [nzColor]="'green'"> pinned</nz-tag>
+						}
+					</div>
+					<ul nz-list-item-actions>
+						@if (!("modelId" in item)) {
+							<nz-list-item-action>
+								<a
+									nz-button
+									[nzSize]="'small'"
+									nzType="link"
+									tabindex="0"
+									(click)="pinModel(item.model.rawData)"
+									(keyup.enter)="pinModel(item.model.rawData)"
+									>pin</a
+								>
+							</nz-list-item-action>
+						} @else {
+							<nz-list-item-action>
+								<a
+									nz-button
+									[nzSize]="'small'"
+									nzDanger
+									nzType="link"
+									nz-popconfirm
+									nzPopconfirmTitle="Are you sure you want to unpin?"
+									(nzOnConfirm)="unpinModel(item.id)"
+									>unpin</a
+								>
+							</nz-list-item-action>
+						}
+					</ul>
+				</nz-list-item>
+			}
+			@if (filteredModelsList().length === 0) {
+				<nz-list-empty />
+			}
+		</nz-list>
+	}
+</div>

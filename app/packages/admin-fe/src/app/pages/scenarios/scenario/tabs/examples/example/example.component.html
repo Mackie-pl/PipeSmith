@@ -1,0 +1,278 @@
+@if (isSeparatePage()) {
+	<nz-breadcrumb nz-page-header-breadcrumb style="margin-bottom: 16px">
+		<nz-breadcrumb-item
+			><a routerLink="/scenarios">Scenarios</a></nz-breadcrumb-item
+		>
+		<nz-breadcrumb-item
+			><a [routerLink]="['/scenarios', scenario()?.id]">{{
+				scenario()?.name
+			}}</a></nz-breadcrumb-item
+		>
+		<nz-breadcrumb-item>{{ example()?.getPreview(20) }}</nz-breadcrumb-item>
+	</nz-breadcrumb>
+}
+
+<form nz-form #myForm="ngForm" (ngSubmit)="save()">
+	<nz-form-item>
+		<nz-form-label [nzSpan]="5"
+			>Content:
+			@if (isSeparatePage()) {
+				&nbsp;
+				<nz-radio-group
+					[name]="'type'"
+					[(ngModel)]="inputType"
+					nzButtonStyle="solid"
+					(ngModelChange)="setType($event)"
+				>
+					<label nz-radio-button nzValue="text">Text</label>
+					<label nz-radio-button nzValue="json">JSON (TODO)</label>
+				</nz-radio-group>
+			}
+		</nz-form-label>
+		<nz-form-control
+			nzHasFeedback
+			[nzSpan]="isSeparatePage() ? 12 : 24"
+			nzErrorTip="Input is required"
+		>
+			@if (!isSeparatePage()) {
+				<nz-radio-group
+					[name]="'type'"
+					[(ngModel)]="inputType"
+					nzButtonStyle="solid"
+					(ngModelChange)="setType($event)"
+				>
+					<label nz-radio-button nzValue="text">Text</label>
+					<label nz-radio-button [nzDisabled]="true" nzValue="json"
+						>JSON (TODO)</label
+					>
+				</nz-radio-group>
+				<br /><br />
+			}
+			<textarea
+				#textarea
+				[(ngModel)]="content"
+				name="content"
+				nz-input
+				[nzAutosize]="{ minRows: 2 }"
+				placeholder="text here would automatically go into 'text' field"
+			></textarea>
+		</nz-form-control>
+	</nz-form-item>
+
+	@for (asset of existingAssets(); track asset.id) {
+		<nz-form-item class="asset-item">
+			<nz-form-label [nzSpan]="5">Asset {{ $index + 1 }}</nz-form-label>
+			<nz-form-control
+				[nzSpan]="isSeparatePage() ? 12 : 24"
+				[nzHasFeedback]="true"
+			>
+				<span>{{ asset.sourceUrl }}</span>
+				<a
+					nzType="text"
+					nz-button
+					nzType="link"
+					target="_blank"
+					(click)="openUrl(asset.sourceUrl, $event)"
+					[href]="asset.sourceUrl"
+				>
+					<nz-icon nzType="link" />
+				</a>
+				<a
+					nzType="text"
+					nz-button
+					nzDanger
+					nz-popconfirm
+					nzPopconfirmTitle="Are you sure you want to remove this asset?"
+					(nzOnConfirm)="removeAsset(asset.id)"
+				>
+					<nz-icon nzType="delete" />
+				</a>
+			</nz-form-control>
+		</nz-form-item>
+	}
+	@for (url of assetUrls(); track $index) {
+		<nz-form-item>
+			<nz-form-label [nzSpan]="5"
+				>Asset {{ $index + existingAssets().length + 1 }}</nz-form-label
+			>
+			<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
+				<nz-input-group
+					style="padding: 0px 0px 0px 8px"
+					[nzSuffix]="removeInputTmpl"
+				>
+					<input
+						[name]="'asset' + $index + existingAssets().length"
+						type="text"
+						required="true"
+						placeholder="Enter URL with asset"
+						nz-input
+						[(ngModel)]="assetUrls()[$index]"
+					/>
+				</nz-input-group>
+				<ng-template #removeInputTmpl>
+					<button
+						nz-button
+						nzDanger
+						nzType="link"
+						(click)="removeAssetUrl($index)"
+					>
+						<nz-icon nzType="delete" />
+					</button>
+					<!-- <button nz-button nzType="primary" nzSearch>
+					<nz-icon nzType="search" />
+				</button> -->
+				</ng-template>
+			</nz-form-control>
+		</nz-form-item>
+	}
+	<nz-form-item>
+		<nz-form-label [nzSpan]="5">Assets</nz-form-label>
+		<nz-form-control
+			[nzSpan]="isSeparatePage() ? 12 : 24"
+			[nzHasFeedback]="true"
+		>
+			<button
+				nz-button
+				nzType="primary"
+				type="button"
+				(click)="addAssetUrl()"
+			>
+				Add URL with asset
+			</button>
+		</nz-form-control>
+	</nz-form-item>
+	@if (!defineOutputSchema()) {
+		<nz-form-item>
+			<nz-form-label [nzSpan]="5"
+				>Define output
+				@if (scenario()?.expectedOutputType) {
+					@if (!example()?.expectedOutput) {
+						<nz-icon
+							style="margin-left: 8px; color: #ffd04d"
+							nzType="warning"
+							title="Expected output is missing"
+							nzTheme="outline"
+						/>
+					}
+				}
+			</nz-form-label>
+			<nz-form-control
+				[nzSpan]="isSeparatePage() ? 12 : 24"
+				[nzHasFeedback]="true"
+			>
+				<button
+					nz-button
+					type="button"
+					nzType="primary"
+					(click)="defineOutputSchema.set(true)"
+				>
+					Enable
+				</button>
+			</nz-form-control>
+		</nz-form-item>
+	}
+	@if (defineOutputSchema()) {
+		<div class="output-schema-container">
+			<nz-form-item>
+				<nz-form-label [nzSpan]="5">Output type</nz-form-label>
+				<nz-form-control
+					[nzSpan]="isSeparatePage() ? 12 : 24"
+					[nzHasFeedback]="true"
+				>
+					<nz-radio-group
+						[disabled]="scenario()?.expectedOutputType !== null"
+						name="expectedOutputType"
+						[(ngModel)]="expectedOutputType"
+					>
+						<label nz-radio-button nzValue="JSON">JSON</label>
+						<label nz-radio-button nzValue="STRING">Text</label>
+					</nz-radio-group>
+				</nz-form-control>
+			</nz-form-item>
+			@if (expectedOutputType() === "JSON") {
+				<nz-form-item>
+					<nz-form-label [nzSpan]="5">Entry mode</nz-form-label>
+					<nz-form-control
+						[nzSpan]="isSeparatePage() ? 12 : 24"
+						[nzHasFeedback]="true"
+					>
+						<nz-radio-group
+							name="entryMode"
+							[(ngModel)]="jsonSchemaEntryMode"
+							appRadioGroupPref="formVsJSONExample"
+							[defaultValue]="'JSON'"
+						>
+							<label nz-radio-button nzValue="FORM">Form</label>
+							<label nz-radio-button nzValue="JSON"
+								>raw JSON</label
+							>
+						</nz-radio-group>
+					</nz-form-control>
+				</nz-form-item>
+				@if (jsonSchemaEntryMode() === "FORM") {
+					<app-output-form
+						[outputSchema]="expectedOutputSchema()"
+						[(outputJSON)]="expectedOutput"
+					></app-output-form>
+				} @else if (jsonSchemaEntryMode() === "JSON") {
+					<app-output-json-code-editor
+						[outputSchema]="expectedOutputSchema()"
+						[(outputJSON)]="expectedOutput"
+						(valid)="validJSONCodeEditorOutput.set($event)"
+					></app-output-json-code-editor>
+				}
+			} @else if (expectedOutputType() === "STRING") {
+				<nz-form-item>
+					<nz-form-label [nzSpan]="5"
+						>Expected text output</nz-form-label
+					>
+					<nz-form-control
+						[nzSpan]="isSeparatePage() ? 12 : 24"
+						[nzHasFeedback]="true"
+					>
+						<textarea
+							nz-input
+							name="text"
+							[(ngModel)]="expectedOutputText"
+						></textarea>
+					</nz-form-control>
+				</nz-form-item>
+			}
+			<nz-form-item>
+				<nz-form-label [nzSpan]="5">Remove output</nz-form-label>
+				<nz-form-control
+					[nzSpan]="isSeparatePage() ? 12 : 24"
+					[nzHasFeedback]="true"
+				>
+					<button
+						nz-button
+						nzType="primary"
+						type="button"
+						nzDanger
+						nz-popconfirm
+						nzPopconfirmTitle="Are you sure you want to remove output?"
+						(nzOnConfirm)="defineOutputSchema.set(false)"
+					>
+						Remove
+					</button>
+				</nz-form-control>
+			</nz-form-item>
+		</div>
+	}
+	@if (isSeparatePage()) {
+		<nz-form-item>
+			<nz-form-control
+				[nzXs]="{ span: 24, offset: 0 }"
+				[nzSm]="{ span: 16, offset: 8 }"
+			>
+				<button
+					nz-button
+					nzType="primary"
+					[disabled]="!myForm.valid || !isValidOutput()"
+				>
+					Save
+				</button>
+			</nz-form-control>
+		</nz-form-item>
+	}
+</form>

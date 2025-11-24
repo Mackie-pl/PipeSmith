@@ -1,0 +1,112 @@
+/// Experiment = PipelineVersion + Dataset (Scenario) + optional selection and overrides.
+/// Create different experiments to run the same dataset through different pipelines.
+/// This is the core unit you execute; a Run is an execution of an Experiment.
+model Experiment {
+    id                Int             @id @default(autoincrement())
+    name              String
+    scenarioId        Int
+    scenario          Scenario        @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+    pipelineId        Int
+    pipeline          Pipeline        @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+    pipelineVersionId Int
+    pipelineVersion   PipelineVersion @relation(fields: [pipelineVersionId], references: [id], onDelete: Cascade)
+    exampleSelector   Json?
+    paramOverrides    Json?
+    createdAt         DateTime        @default(now())
+    updatedAt         DateTime        @updatedAt
+    lastRunAt         DateTime?
+    runs              Run[]
+
+    @@index([scenarioId])
+    @@index([pipelineId])
+    @@index([pipelineVersionId])
+}
+
+/// Run = execution instance of an Experiment at a point in time.
+/// Tracks status, timings, metadata, and aggregates of `RunStep`s.
+model Run {
+    id           Int        @id @default(autoincrement())
+    experimentId Int
+    experiment   Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+    createdAt    DateTime   @default(now())
+    startedAt    DateTime   @default(now())
+    endedAt      DateTime?
+    status       RunStatus  @default(PENDING)
+    // metadata     Json?
+    error        Json? /// GeneralError when whole run fails before firing first step
+    runStep      RunStep[]
+
+    totalSteps     Int @default(0)
+    startedSteps   Int @default(0)
+    completedSteps Int @default(0)
+    failedSteps    Int @default(0)
+    cancelledSteps Int @default(0)
+
+    totalCostNano BigInt?
+
+    totalExamples         Int   @default(0)
+    finishedExamples      Int   @default(0)
+    succeededExamples     Int   @default(0)
+    failedExamples        Int   @default(0)
+    validationErrorCounts Json?
+
+    @@index([experimentId])
+}
+
+/// RunStep = execution record of a single Step within a Run.
+/// Stores inputs/outputs, timings, tokens/cost, and any output assets.
+model RunStep {
+    id        Int       @id @default(autoincrement())
+    runId     Int
+    run       Run       @relation(fields: [runId], references: [id], onDelete: Cascade)
+    stepId    Int
+    step      Step      @relation(fields: [stepId], references: [id])
+    exampleId Int
+    example   Example   @relation(fields: [exampleId], references: [id], onDelete: Cascade)
+    startedAt DateTime  @default(now())
+    endedAt   DateTime?
+    lockedAt  DateTime?
+    lockedBy  String?
+
+    input       Json?
+    inputValid  Boolean?
+    inputErrors Json[]
+
+    output       Json? // direct output from step
+    outputValid  Boolean?
+    outputErrors Json[]
+
+    duration      Int? // ms
+    status        RunStatus       @default(PENDING)
+    scheduledAt   DateTime        @default(now())
+    attempt       Int             @default(0)
+    generalErrors Json[]
+    metrics       Json? // Step-specific metrics
+    assets        Asset[] // Generated assets
+    llmData       RunStepLLMData?
+
+    @@unique([runId, stepId, exampleId])
+    @@index([exampleId])
+}
+
+model RunStepLLMData {
+    id        Int     @id @default(autoincrement())
+    runStepId Int     @unique
+    runStep   RunStep @relation(fields: [runStepId], references: [id], onDelete: Cascade)
+
+    modelVariantId   Int?
+    modelVariant     ModelVariant? @relation(fields: [modelVariantId], references: [id])
+    promptTokens     Int?
+    completionTokens Int?
+    totalTokens      Int?
+    costNano         BigInt?
+    llmRequest       Json? // openAI request body with messages, temperature, max_tokens, model, etc.
+}
+
+enum RunStatus {
+    PENDING
+    RUNNING
+    COMPLETED
+    FAILED
+    CANCELED
+}

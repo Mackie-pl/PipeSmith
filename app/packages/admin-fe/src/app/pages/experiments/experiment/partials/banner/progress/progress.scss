@@ -1,0 +1,76 @@
+$base-color: #cee7ce;
+$shine-color: #d8ffd8;
+$animation-duration: 1.6s;
+
+:host {
+	display: block;
+	padding-top: 12px;
+}
+
+.track {
+	height: 12px;
+	border-radius: 6px;
+	width: 100%;
+	background-color: #eee;
+	display: flex;
+	overflow: hidden;
+	& > div {
+		height: 100%;
+		border-radius: 6px;
+		margin-left: -6px;
+		padding-left: 6px;
+		transition: all 0.3s ease;
+		opacity: 0;
+		box-sizing: content-box;
+		&.visible {
+			opacity: 1;
+		}
+	}
+}
+
+@mixin background-gradient($base-color, $shine-color) {
+	background-image: linear-gradient(
+		90deg,
+		$base-color 0px,
+		$shine-color 40px,
+		$base-color 80px
+	);
+	background-size: 300px;
+}
+
+.completed {
+	background-color: green;
+	z-index: 3;
+}
+
+.failed {
+	background-color: red;
+	z-index: 4;
+}
+
+.running {
+	background-color: rgb(197, 214, 171);
+	z-index: 2;
+	@include background-gradient($base-color, $shine-color);
+	animation: shine-lines $animation-duration infinite linear;
+}
+
+.canceled {
+	background-color: #444;
+}
+
+@keyframes shine-lines {
+	0% {
+		background-position: -150px;
+	}
+	// 40%,
+	100% {
+		background-position: 150px;
+	}
+}
+
+.dead {
+	background-color: #444;
+	animation: none;
+	background-image: none;
+}

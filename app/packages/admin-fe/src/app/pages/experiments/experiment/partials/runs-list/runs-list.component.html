@@ -1,0 +1,25 @@
+<nz-list nzBordered nzHeader="Runs">
+	@for (run of runs(); track run.id) {
+		<nz-list-item
+			[animate.enter]="
+				firstListRenderComplete() ? 'enter-animation' : null
+			"
+			animate.leave="leave-animation"
+			(click)="selected.set(run)"
+			[class.selected]="selected() === run"
+			[class.failed]="run.status === 'FAILED'"
+		>
+			{{ run.createdAt | date: "medium" }} ({{ run.createdAt | dateAgo }})
+			@if (run.error) {
+				<button nz-button nzType="text">
+					<nz-icon
+						nzType="warning"
+						nzTheme="outline"
+						nz-tooltip
+						[nzTooltipTitle]="run.error.message"
+					/>
+				</button>
+			}
+		</nz-list-item>
+	}
+</nz-list>

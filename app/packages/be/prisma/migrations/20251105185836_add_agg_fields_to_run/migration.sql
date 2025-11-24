@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "Run" ADD COLUMN     "completedSteps" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "failedSteps" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "succeededSteps" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "totalSteps" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "validationErrorCounts" JSONB;

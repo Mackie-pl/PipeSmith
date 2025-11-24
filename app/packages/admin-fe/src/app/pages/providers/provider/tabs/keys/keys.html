@@ -1,0 +1,60 @@
+<div nz-flex [nzVertical]="true" [nzGap]="16">
+	@if (provider()) {
+		<button nz-button nzType="primary" (click)="addNewKey()">
+			add new key
+		</button>
+
+		<nz-list nzAlign="center" nzBordered [nzLoading]="loading()">
+			@for (item of provider()?.keys || []; track item.id) {
+				<nz-list-item>
+					<!-- <span nz-typography
+			  ><mark>{{ item.id }}</mark></span
+			> -->
+					<div>
+						{{ item.name }}
+						<span nz-typography nzType="secondary"
+							>(created {{ item.createdAt | dateAgo }})</span
+						>
+					</div>
+					<ul nz-list-item-actions>
+						<nz-list-item-action>
+							<a
+								nz-button
+								[nzSize]="'small'"
+								nzDanger
+								nzType="link"
+								nz-popconfirm
+								nzPopconfirmTitle="Are you sure you want to remove this key?"
+								(nzOnConfirm)="removeKey(item.id)"
+								>remove</a
+							>
+						</nz-list-item-action>
+					</ul>
+				</nz-list-item>
+			}
+			@if (provider()?.keys?.length === 0) {
+				<nz-list-empty />
+			}
+		</nz-list>
+	}
+</div>
+
+<ng-template #newKeyTemplate let-params>
+	<div nz-flex [nzVertical]="true" [nzGap]="16">
+		<input
+			nz-input
+			name="key-name"
+			placeholder="Enter key name"
+			autocomplete="off"
+			[(ngModel)]="newKeyName"
+		/>
+		<input
+			type="password"
+			nz-input
+			name="new-key"
+			placeholder="Enter key"
+			autocomplete="off"
+			[(ngModel)]="newKey"
+		/>
+	</div>
+</ng-template>

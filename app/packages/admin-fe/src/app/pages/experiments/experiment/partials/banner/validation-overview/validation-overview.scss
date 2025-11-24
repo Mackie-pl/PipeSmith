@@ -1,0 +1,12 @@
+:host {
+	// height: 200px;
+	display: flex;
+	overflow: hidden;
+	min-height: 0px;
+	padding-top: 12px;
+}
+
+.content {
+	flex: 1;
+	height: 200px;
+}

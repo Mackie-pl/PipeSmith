@@ -1,0 +1,21 @@
+$node-width: 200px;
+$socket-margin: 6px;
+$socket-size: 16px;
+:host {
+	display: inline-block;
+	cursor: pointer;
+	border: 1px solid #444;
+	border-radius: 50%;
+	width: $socket-size;
+	height: $socket-size;
+	background: #888;
+	z-index: 2;
+	box-sizing: border-box;
+	&:hover {
+		filter: brightness(1.1);
+	}
+	&.defined {
+		background: #1890ff;
+		border-color: #1890ff;
+	}
+}

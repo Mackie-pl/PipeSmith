@@ -1,0 +1,46 @@
+<app-header
+	[provider]="provider.value() || null"
+	[isRunning]="isRunning()"
+	(checkIfProviderIsRunning)="checkIfProviderIsRunning()"
+></app-header>
+@if (provider.hasValue()) {
+	<nz-tabs>
+		<nz-tab nzTitle="General">
+			<app-general
+				[provider]="provider.value()"
+				(send)="updateProvider($event)"
+			></app-general>
+		</nz-tab>
+		<nz-tab [nzTitle]="modalsTabTitle">
+			<app-models
+				[provider]="provider.value()"
+				(reload)="provider.reload()"
+			></app-models>
+		</nz-tab>
+		<nz-tab [nzTitle]="keysTabTitle">
+			<app-keys
+				[provider]="provider.value()"
+				(reload)="provider.reload()"
+			></app-keys>
+		</nz-tab>
+	</nz-tabs>
+	<ng-template #modalsTabTitle>
+		<nz-badge
+			nzShowZero
+			[nzColor]="
+				provider.value().models.length > 0 ? '#52c41a' : '#ff4d4f'
+			"
+			[nzCount]="provider.value().models.length"
+		>
+			<span>Models</span>
+		</nz-badge>
+	</ng-template>
+	<ng-template #keysTabTitle>
+		<nz-badge
+			[nzColor]="provider.value().keys.length > 0 ? '#52c41a' : undefined"
+			[nzCount]="provider.value().keys.length"
+		>
+			<span>Keys</span>
+		</nz-badge>
+	</ng-template>
+}

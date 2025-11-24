@@ -1,0 +1,49 @@
+<div nz-flex [nzVertical]="true">
+	<button
+		nz-button
+		nzType="primary"
+		[nzSize]="'large'"
+		(click)="modal.destroy({ createNew: true })"
+	>
+		<nz-icon nzType="experiment"></nz-icon>
+		Create new experiment
+	</button>
+	@if (experimentSortedFromLatest().length) {
+		<p class="or">or clone...</p>
+		<nz-radio-group [(ngModel)]="experimentSelected">
+			<nz-list>
+				@for (
+					experiment of experimentSortedFromLatest();
+					track experiment.id
+				) {
+					<nz-list-item>
+						<label nz-radio [nzValue]="experiment">
+							{{ experiment.name }}
+							<span nz-typography nzType="secondary">{{
+								experiment.createdAt | dateAgo
+							}}</span>
+						</label>
+						<!-- <button
+					nz-button
+					nzType="primary"
+					(click)="modal.destroy({ run: true })"
+				>
+					Clone with latest pipeline version
+				</button> -->
+					</nz-list-item>
+				}
+			</nz-list>
+		</nz-radio-group>
+
+		Using name:
+		<app-experiment-name-input
+			(nameChange)="newName.set($event)"
+			[name]="existingName()"
+			[recentVersion]="nzModalData.newPipelineVer"
+			[otherExperiments]="experimentSortedFromLatest()"
+			(valid)="experimentNameValid.set($event)"
+		></app-experiment-name-input>
+	} @else {
+		<p class="or">No existing experiments to clone for now.</p>
+	}
+</div>

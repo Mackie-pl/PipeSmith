@@ -1,0 +1,41 @@
+:host {
+	display: block;
+	padding: 22px;
+}
+
+nz-select {
+	width: 100%;
+}
+
+nz-form-label::ng-deep label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+h3 {
+	display: inline-block;
+	white-space: nowrap;
+}
+nz-icon {
+	position: relative;
+}
+
+nz-form-control {
+	interpolate-size: allow-keywords;
+	height: max-content;
+	transition: all 0.3s ease;
+	overflow-y: clip;
+	opacity: 1;
+	&.hidden {
+		height: 0px;
+		opacity: 0;
+	}
+}
+nz-collapse nz-form-item {
+	h3 nz-switch {
+		margin-right: 8px;
+	}
+	margin-bottom: 12px;
+}

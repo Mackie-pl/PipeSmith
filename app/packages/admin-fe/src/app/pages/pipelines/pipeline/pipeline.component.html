@@ -1,0 +1,17 @@
+@if (loading()) {
+	<nz-spin nzSimple></nz-spin>
+} @else if (!error() && !notFound()) {
+	<app-header [pipeline]="pipelineResource.value()"></app-header>
+	<app-experiments-list
+		[experiments]="experimentsResource.value() || []"
+		[isLoading]="experimentsResource.isLoading()"
+		[pipeline]="pipelineResource.value()"
+	></app-experiments-list>
+} @else if (notFound()) {
+	<app-empty
+		imageFile="empty/empty-pipeline.svg"
+		buttonLink="/pipelines"
+	></app-empty>
+} @else {
+	error
+}

@@ -1,0 +1,78 @@
+{
+  "name": "admin-fe",
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve --host localhost --port 4200",
+    "start:dev": "ng serve --host localhost --port 4200 & npm run open:chrome",
+    "open:chrome": "start \"\" \"Google Chrome.lnk\" --disable-web-security --disable-features=VizDisplayCompositor --user-data-dir=\"%TEMP%\\chrome-dev\" \"http://localhost:4200\"",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "test:watch": "jest --watch --config jest.config.js"
+  },
+  "prettier": {
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/common": "^20.2.1",
+    "@angular/compiler": "^20.2.1",
+    "@angular/core": "^20.2.1",
+    "@angular/forms": "^20.2.1",
+    "@angular/platform-browser": "^20.2.1",
+    "@angular/router": "^20.2.1",
+    "@elysiajs/eden": "^1.4.1",
+    "@types/papaparse": "^5.3.16",
+    "angular-eslint": "^20.4.0",
+    "chart.js": "^4.5.1",
+    "cytoscape": "^3.33.1",
+    "diff-match-patch-typescript": "^1.1.2",
+    "elysia": "^1.4.13",
+    "monaco-editor": "^0.52.2",
+    "ng-zorro-antd": "^20.4.0",
+    "papaparse": "^5.5.3",
+    "prettier": "^3.6.2",
+    "primeng": "^20.0.0-rc.3",
+    "rete": "^2.0.6",
+    "rete-angular-plugin": "^2.4.0",
+    "rete-area-plugin": "^2.1.3",
+    "rete-connection-plugin": "^2.0.5",
+    "rete-engine": "^2.1.1",
+    "rete-render-utils": "^2.0.3",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "typescript-eslint": "^8.46.2",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular-eslint/builder": "^20.4.0",
+    "@angular-eslint/eslint-plugin": "^20.4.0",
+    "@angular-eslint/eslint-plugin-template": "^20.4.0",
+    "@angular-eslint/schematics": "^20.4.0",
+    "@angular-eslint/template-parser": "^20.4.0",
+    "@angular/build": "^20.2.0",
+    "@angular/cli": "^20.2.0",
+    "@angular/compiler-cli": "^20.2.1",
+    "@happy-dom/global-registrator": "^20.0.2",
+    "@sinclair/typebox": "^0.34.41",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.10.5",
+    "@typescript-eslint/eslint-plugin": "^8.46.2",
+    "@typescript-eslint/parser": "^8.46.2",
+    "eslint": "^9.38.0",
+    "jest": "^30.2.0",
+    "jest-environment-jsdom": "^30.2.0",
+    "jest-preset-angular": "^15.0.2",
+    "ts-jest": "^29.4.5",
+    "typescript": "~5.8.2"
+  }
+}

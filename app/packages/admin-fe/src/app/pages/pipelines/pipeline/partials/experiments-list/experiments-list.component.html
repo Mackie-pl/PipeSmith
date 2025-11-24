@@ -1,0 +1,54 @@
+<nz-flex [nzVertical]="true" [nzGap]="16">
+	@for (item of sortedExperiments() || []; track item.id) {
+		<nz-card
+			[nzActions]="
+				isLatestVersionUsed()[item.id] ? [] : [runWithLatestVerTmpl]
+			"
+		>
+			<nz-space>
+				{{ item.name }}
+				@if (
+					item.pipelineVersion.id === pipeline()?.versions?.[0]?.id
+				) {
+					<nz-icon nzType="check-circle" nzTheme="fill" /><strong
+						>latest</strong
+					>
+				} @else {
+					<nz-icon nzType="warning" nzTheme="fill" /><strong
+						>outdated ({{ item.pipelineVersion.version }})</strong
+					>
+				}
+			</nz-space>
+			<a
+				nz-button
+				nzType="link"
+				class="top-right"
+				[routerLink]="['/experiments', item.id]"
+				><nz-icon nzType="export" nzTheme="outline" />
+			</a>
+
+			<!-- <ul nz-list-item-actions>
+			<nz-list-item-action>
+				<a [routerLink]="['/experiments', item.id]"
+					><nz-icon nzType="export" nzTheme="outline" />
+				</a>
+			</nz-list-item-action>
+		</ul> -->
+		</nz-card>
+		<ng-template #runWithLatestVerTmpl>
+			<button
+				nz-button
+				nzType="link"
+				(click)="cloneWithRecentPipelineVersion(item)"
+			>
+				Run with latest version
+			</button>
+		</ng-template>
+	}
+	@if (experiments()?.length === 0 || isLoading()) {
+		<nz-empty [nzNotFoundContent]="contentTpl"></nz-empty>
+		<ng-template #contentTpl>
+			<span> No experiments found using this pipeline </span>
+		</ng-template>
+	}
+</nz-flex>

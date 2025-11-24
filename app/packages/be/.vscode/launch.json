@@ -1,0 +1,23 @@
+{
+	"configurations": [
+		{
+			"name": "Attach",
+			"request": "attach",
+			"type": "bun",
+			"url": "ws://localhost:6499/dwiq609aurv"
+		},
+		{
+			"name": "Bun run",
+			"type": "bun",
+			"request": "launch",
+			"program": "src/index.ts",
+			"cwd": "${workspaceFolder}"
+		},
+		{
+			"type": "chrome",
+			"name": "https://localhost:3000",
+			"request": "launch",
+			"url": "https://localhost:3000"
+		}
+	]
+}

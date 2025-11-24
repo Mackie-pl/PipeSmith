@@ -1,0 +1,73 @@
+<div nz-flex [nzVertical]="true" [nzGap]="16">
+	<button
+		nz-button
+		nzType="primary"
+		[nzSize]="'large'"
+		(click)="addNewPipeline()"
+	>
+		Add new pipeline
+	</button>
+
+	<nz-list nzAlign="center" nzBordered [nzLoading]="loading()">
+		@for (item of pipelines.value()?.items; track item.id) {
+			<nz-list-item>
+				<!-- <span nz-typography
+      ><mark>{{ item.id }}</mark></span
+    > -->
+				<div nz-flex [nzGap]="16">
+					{{ item.name }}
+					@if (item.versions.at(0)?.errors?.length ?? 0 > 0) {
+						@if (item.versions.at(0)?.version === "v1.0.0") {
+							<nz-tag nzColor="red"
+								>Initial version not completed</nz-tag
+							>
+						} @else {
+							<nz-tag nzColor="red"
+								>Last version has error(s)</nz-tag
+							>
+						}
+					}
+				</div>
+				<ul nz-list-item-actions>
+					<nz-list-item-action>
+						<a [routerLink]="['/pipelines', item.id]">edit</a>
+					</nz-list-item-action>
+					<nz-list-item-action>
+						<a
+							nz-button
+							[nzSize]="'small'"
+							nzDanger
+							nzType="link"
+							nz-popconfirm
+							nzPopconfirmTitle="Are you sure you want to delete this item?"
+							(nzOnConfirm)="deleteItem(item.id)"
+							>delete</a
+						>
+					</nz-list-item-action>
+				</ul>
+			</nz-list-item>
+		}
+		@if (pipelines.value()?.items?.length === 0) {
+			<nz-list-empty />
+		}
+	</nz-list>
+</div>
+<nz-modal
+	[(nzVisible)]="isModalVisible"
+	nzTitle="Add new pipeline"
+	(nzOnCancel)="handleCancel()"
+	(nzOnOk)="handleOk()"
+	[nzAutofocus]="null"
+	(nzAfterOpen)="nameInput()?.nativeElement.focus()"
+>
+	<ng-container *nzModalContent>
+		<div nz-flex [nzVertical]="true" [nzGap]="16">
+			<input
+				#nameInput
+				[(ngModel)]="newPipelineName"
+				nz-input
+				placeholder="Enter pipeline name"
+			/>
+		</div>
+	</ng-container>
+</nz-modal>
