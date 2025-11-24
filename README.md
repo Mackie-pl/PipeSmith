@@ -1,4 +1,6 @@
-# PipeSmith 🏭
+# PipeSmith
+
+![PipeSmith Editor](docs/images/banner.png)
 
 > **Note:** This project is currently in an early Proof of Concept (POC) stage. Contributions and feedback are welcome!
 
@@ -82,10 +84,14 @@ Open a new terminal and run the Angular application:
 ```bash
 cd app/packages/admin-fe
 npm install
-npm start
+npm run start:dev
 ```
 
 The application should now be accessible at `http://localhost:4200`.
+
+BUT
+
+For this moment, as certs are self-signed, you might need to go to https://pipesmith.localhost:3000/ and manually accept unsafe cert for the first time.
 
 ## 🤝 Contributing
 
