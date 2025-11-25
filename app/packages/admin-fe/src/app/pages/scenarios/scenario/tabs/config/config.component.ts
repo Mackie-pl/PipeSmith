@@ -17,10 +17,11 @@ import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { OutputSchemaFormComponent } from './output-schema-form/output-schema-form.component';
 import { OutputSchemaJsonCodeEditorComponent } from './output-schema-json-code-editor/output-schema-json-code-editor.component';
-import { OutputSchema, OutputSchemaObject } from '../../../output-schema.type';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { RadioGroupPrefDirective } from '../../../../../shared/directives';
-import { PreferencesService } from '../../../../../shared/services/preferences.service';
+import { RadioGroupPrefDirective } from '@admin/shared/directives';
+import { PreferencesService } from '@admin/shared/services/preferences.service';
+import { OutputSchemaObject } from '@be/modules/examples/model';
+import { isOutputSchemaObject } from '@admin/pages/scenarios/output-schema.type';
 type ScenarioType = Awaited<ReturnType<ScenariosService['getScenario']>> & {
 	examples: Example[];
 };
@@ -62,13 +63,10 @@ export class ConfigComponent {
 	}
 
 	private onUpdateScenario(currentScenario: ScenarioType | null | undefined) {
-		this.defineOutputSchema.set(
-			currentScenario?.expectedOutputSchema !== null
-		);
-		if (currentScenario?.expectedOutputSchema) {
-			this.expectedOutput.set(
-				currentScenario.expectedOutputSchema as any as OutputSchemaObject
-			);
+		const expectedOutputSchema = currentScenario?.expectedOutputSchema;
+		this.defineOutputSchema.set(expectedOutputSchema !== null);
+		if (isOutputSchemaObject(expectedOutputSchema)) {
+			this.expectedOutput.set(expectedOutputSchema);
 		} else {
 			this.expectedOutput.set({
 				type: 'object',

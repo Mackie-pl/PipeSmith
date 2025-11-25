@@ -9,16 +9,24 @@ import {
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import {
-	Field,
-	OutputSchema,
-	OutputSchemaObject,
-	OutputSchemaType,
-	schemaFieldTypes,
-} from '../../../../output-schema.type';
+// import {
+// 	Field,
+// 	OutputSchema,
+// 	OutputSchemaObject,
+// 	OutputSchemaType,
+// 	schemaFieldTypes,
+// } from '../../../../output-schema.type';
 import { FormsModule } from '@angular/forms';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
+import type {
+	OutputSchema,
+	OutputSchemaObject,
+} from '@be/modules/examples/model';
+import {
+	Field,
+	schemaFieldTypes,
+} from '@admin/pages/scenarios/output-schema.type';
 
 @Component({
 	selector: 'app-output-schema-form',
@@ -57,6 +65,9 @@ export class OutputSchemaFormComponent {
 			type: value.type,
 			min: 'min' in value ? value.min : undefined,
 			max: 'max' in value ? value.max : undefined,
+			maxLength: 'maxLength' in value ? value.maxLength : undefined,
+			minLength: 'minLength' in value ? value.minLength : undefined,
+			enum: 'enum' in value ? value.enum : undefined,
 			properties: 'properties' in value ? value.properties : undefined,
 			required: schemaRequired.includes(key),
 			items: 'items' in value ? value.items : undefined,
@@ -68,7 +79,7 @@ export class OutputSchemaFormComponent {
 		if ('name' in schema) {
 			schema.properties = schema.properties || {};
 			this.fields.set(
-				Object.entries(schema.properties).map(mapSchemaToField)
+				Object.entries(schema.properties).map(mapSchemaToField),
 			);
 			return;
 		}
@@ -102,7 +113,7 @@ export class OutputSchemaFormComponent {
 
 		setTimeout(() => {
 			const nameInput = document.querySelector(
-				`input[name="name${this.fields().length - 1}${this.path()}"]`
+				`input[name="name${this.fields().length - 1}${this.path()}"]`,
 			);
 			if (nameInput) {
 				(nameInput as HTMLInputElement).select();
@@ -149,10 +160,24 @@ export class OutputSchemaFormComponent {
 					};
 					break;
 				case 'string':
-					schemaField = { type: 'string' };
+					schemaField = {
+						type: 'string',
+						...(field.minLength !== undefined && {
+							minLength: field.minLength,
+						}),
+						...(field.maxLength !== undefined && {
+							maxLength: field.maxLength,
+						}),
+					};
 					break;
 				case 'boolean':
 					schemaField = { type: 'boolean' };
+					break;
+				case 'enum':
+					schemaField = {
+						type: 'enum',
+						enum: field.enum || [],
+					};
 					break;
 				default:
 					schemaField = { type: 'string' };
@@ -170,5 +195,16 @@ export class OutputSchemaFormComponent {
 			properties,
 			required: required.length > 0 ? required : undefined,
 		};
+	}
+
+	addEnumOption(field: Field) {
+		field.enum = field.enum || [];
+		field.enum.push('');
+		this.emitSchemaChange();
+	}
+
+	removeEnumOption(field: Field, index: number) {
+		field.enum?.splice(index, 1);
+		this.emitSchemaChange();
 	}
 }

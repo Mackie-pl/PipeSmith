@@ -4,7 +4,18 @@
 	@if (scenarioResource.value(); as scenario) {
 		<app-header [scenario]="scenario"></app-header>
 		<nz-tabs nzLinkRouter>
-			<nz-tab nzTitle="Overview"> TODO </nz-tab>
+			<nz-tab
+				><a
+					*nzTabLink
+					nz-tab-link
+					[routerLink]="['.']"
+					[queryParams]="{ tab: 'overview' }"
+					queryParamsHandling="merge"
+				>
+					Overview
+				</a>
+				<ng-template nz-tab> TODO </ng-template>
+			</nz-tab>
 			<nz-tab>
 				<a
 					*nzTabLink

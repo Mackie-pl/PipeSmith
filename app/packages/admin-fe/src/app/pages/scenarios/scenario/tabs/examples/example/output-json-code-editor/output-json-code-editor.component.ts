@@ -16,7 +16,7 @@ import {
 } from 'ng-zorro-antd/code-editor';
 import { NzResizableModule, NzResizeEvent } from 'ng-zorro-antd/resizable';
 import type { JsonValue } from '@prisma/runtime/library';
-import { OutputSchema } from '../../../../../output-schema.type';
+import type { OutputSchema } from '@be/modules/examples/model';
 
 @Component({
 	selector: 'app-output-json-code-editor',

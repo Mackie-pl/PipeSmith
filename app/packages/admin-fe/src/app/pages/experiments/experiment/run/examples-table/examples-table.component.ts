@@ -21,7 +21,6 @@ import type {
 	GeneralError,
 } from '@be/modules/experiments/execution/types/error.types';
 import { ProblemTagComponent } from '@admin/shared/components/problem-tag/problem-tag.component';
-import { OutputSchemaType } from '@admin/pages/scenarios/output-schema.type';
 import { ExperimentResultStringifyPipe } from '@admin/shared/pipes/experiment-result-stringify.pipe';
 import { DiffPipe } from '@admin/shared/pipes/diff.pipe';
 import {
@@ -38,7 +37,7 @@ interface ExampleTableData {
 	content?: JsonValue;
 	output?: JsonValue;
 	expected?: JsonValue;
-	expectedType?: OutputSchemaType;
+	expectedType?: $Enums.OutputType | undefined;
 	status: $Enums.RunStatus;
 	generalErrors?: GeneralError[];
 	generalErrorStr?: string;
@@ -146,6 +145,7 @@ export class ExamplesTableComponent implements OnDestroy {
 						generalErrorStr: '',
 						status: step.status,
 					};
+					if (!exampleRow) throw new Error('Example row not found');
 					acc.push(exampleRow);
 				}
 				if (step.status === 'FAILED') {

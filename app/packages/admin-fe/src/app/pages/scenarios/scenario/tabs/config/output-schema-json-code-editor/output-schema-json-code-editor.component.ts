@@ -15,7 +15,7 @@ import {
 	NzCodeEditorComponent,
 } from 'ng-zorro-antd/code-editor';
 import { NzResizableModule, NzResizeEvent } from 'ng-zorro-antd/resizable';
-import { OutputSchemaObject } from '../../../../output-schema.type';
+import type { OutputSchemaObject } from '@be/modules/examples/model';
 
 @Component({
 	selector: 'app-output-schema-json-code-editor',
@@ -48,7 +48,7 @@ export class OutputSchemaJsonCodeEditorComponent {
 	currentSchema = signal<any>(null);
 
 	outputSchemaJSONEditor = viewChild<NzCodeEditorComponent>(
-		'outputSchemaJSONEditor'
+		'outputSchemaJSONEditor',
 	);
 
 	private isUpdatingFromInput = false;
@@ -70,7 +70,7 @@ export class OutputSchemaJsonCodeEditorComponent {
 				// Only update if the content is actually different
 				console.log(
 					'this.outputSchemaString():',
-					this.outputSchemaString()
+					this.outputSchemaString(),
 				);
 				console.log('jsonString:', jsonString);
 				if (this.outputSchemaString() !== jsonString) {
@@ -79,7 +79,7 @@ export class OutputSchemaJsonCodeEditorComponent {
 							? typeof outputSchemaValue === 'string'
 								? outputSchemaValue
 								: JSON.stringify(outputSchemaValue, null, 2)
-							: ''
+							: '',
 					);
 					this.isUpdatingFromInput = true;
 					this.outputSchemaString.set(jsonString);
@@ -87,7 +87,7 @@ export class OutputSchemaJsonCodeEditorComponent {
 					// Update the editor content if it exists
 					const editor = this.outputSchemaJSONEditor();
 					if (editor) {
-						const editorInstance = (editor as any).editorInstance;
+						const editorInstance = editor['editorInstance'];
 						if (
 							editorInstance &&
 							editorInstance.getValue() !== jsonString
@@ -113,7 +113,14 @@ export class OutputSchemaJsonCodeEditorComponent {
 			properties: {
 				type: {
 					type: 'string',
-					enum: ['string', 'number', 'boolean', 'object', 'array'],
+					enum: [
+						'string',
+						'number',
+						'boolean',
+						'object',
+						'array',
+						'enum',
+					],
 					description: 'The type of the value',
 				},
 			},
@@ -182,12 +189,28 @@ export class OutputSchemaJsonCodeEditorComponent {
 						additionalProperties: false,
 					},
 				},
+				// Add to the allOf array:
+				{
+					if: { properties: { type: { const: 'enum' } } },
+					then: {
+						properties: {
+							type: true,
+							enum: {
+								type: 'array',
+								items: { type: 'string' },
+								description: 'Allowed values for enum type',
+								minItems: 1,
+							},
+						},
+						additionalProperties: false,
+					},
+				},
 			],
 			description: 'JSON Schema definition with type-specific properties',
 		};
 	}
 
-	onEditorInit(editor: any) {
+	onEditorInit(editor: NzCodeEditorComponent['editorInstance']) {
 		// This method will be called when editor is initialized
 		console.log('Editor initialized:', editor);
 
@@ -237,7 +260,7 @@ export class OutputSchemaJsonCodeEditorComponent {
 					if (markers && markers.length > 0) {
 						const errors = markers.map(
 							(marker: any) =>
-								`Line ${marker.startLineNumber}: ${marker.message}`
+								`Line ${marker.startLineNumber}: ${marker.message}`,
 						);
 						this.editorErrors.set(errors);
 					} else {
@@ -265,7 +288,7 @@ export class OutputSchemaJsonCodeEditorComponent {
 		try {
 			const parsedSchema = JSON.parse(content);
 			this.outputSchemaChange.emit(parsedSchema);
-		} catch (error) {
+		} catch (_) {
 			// If JSON is invalid, emit null or the raw string
 			this.outputSchemaChange.emit(null);
 		}

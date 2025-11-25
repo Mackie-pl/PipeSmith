@@ -7,6 +7,8 @@ import { notEmpty } from "@be/helpers";
 import { prisma } from "../../db/db";
 import { exampleInputCharsCount } from "@db/helpers/example-chars-count";
 import { Prisma } from "../../../generated/prisma_client";
+import { Value } from "@sinclair/typebox/value";
+import { clearAndValidateEnumValues, getOnlyEnumValues } from "./helpers/enum";
 
 export const getItems = async (
 	scenarioId?: number,
@@ -91,9 +93,37 @@ export const importExamples = async (
 		throw new Error("No file or text provided");
 	}
 
+	const scenario = await prisma.scenario.findUnique({
+		where: {
+			id: Number(scenarioId),
+		},
+	});
+
+	if (!scenario) {
+		throw new Error("Scenario not found");
+	}
+
+	const expectedOutputSchema = Value.Check(
+		ExamplesModel.OutputSchema,
+		scenario.expectedOutputSchema,
+	)
+		? scenario.expectedOutputSchema
+		: undefined;
+
+	const mappingRaw = body.options?.mapping ?? [
+		{ isInput: true, fieldName: "text" },
+		{ isInput: false, fieldName: "" },
+	];
+	const mapping = mappingRaw.map((m, order) => ({
+		...m,
+		order,
+	}));
+	const inputMappings = mapping.filter((m) => m.isInput);
+	const outputMappings = mapping.filter((m) => !m.isInput);
+
 	const firstRowAsHeader = options?.firstRowAsHeader ?? true;
 
-	const results = Papa.parse(csvText, {
+	const results = Papa.parse<string[] | undefined>(csvText, {
 		skipEmptyLines: true,
 		// header: this.firstRowAsHeader(),
 	});
@@ -112,17 +142,65 @@ export const importExamples = async (
 
 	const items = data
 		.map((row) => {
-			if (!row || !Array.isArray(row) || row.length !== 2) {
+			if (
+				!row ||
+				!Array.isArray(row) ||
+				row.length !== mapping.length ||
+				mapping.length < 2
+			) {
 				return;
 			}
+
+			const inputData: Record<string, string> = {};
+
+			inputMappings.forEach((m) => {
+				inputData[m.fieldName] = row[m.order];
+			});
+
+			let expectedOutput: string | undefined | object;
+			let expectedOutputType: OutputType = OutputType.STRING;
+			switch (scenario.expectedOutputType) {
+				case "STRING":
+					expectedOutput = row[outputMappings[0].order];
+					break;
+				case "ENUM": {
+					expectedOutputType = OutputType.ENUM;
+					expectedOutput = row[outputMappings[0].order];
+					// now check if expected output would fit in available enum values
+					const allowedValues =
+						getOnlyEnumValues(expectedOutputSchema);
+					expectedOutput = clearAndValidateEnumValues(
+						allowedValues,
+						expectedOutput,
+					);
+					break;
+				}
+				case "JSON": {
+					expectedOutputType = OutputType.JSON;
+					expectedOutput = outputMappings.reduce<
+						Record<string, string>
+					>((acc, m) => {
+						acc[m.fieldName] = row[m.order];
+						return acc;
+					}, {});
+					break;
+				}
+				default:
+					expectedOutput = "";
+					break;
+			}
+			outputMappings.forEach((m) => {
+				expectedOutput = row[m.order];
+			});
+
 			return {
 				inputData: {
 					text: row[0],
 				},
 				inputDataCharsCount: row[0].length,
 				scenarioId: Number(scenarioId),
-				expectedOutput: row[1],
-				expectedOutputType: OutputType.STRING,
+				expectedOutput,
+				expectedOutputType,
 			};
 		})
 		.filter(notEmpty);

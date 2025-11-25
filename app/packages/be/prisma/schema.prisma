@@ -49,6 +49,7 @@ enum OutputType {
     JSON
     BINARY
     STREAM
+    ENUM
 }
 
 /// Scenario = problem context and dataset owner.

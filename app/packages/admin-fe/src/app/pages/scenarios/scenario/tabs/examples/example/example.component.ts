@@ -7,9 +7,8 @@ import {
 } from '@angular/core';
 import { AntDesignComponents } from '@admin/shared/ant-design.imports';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink, RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { ExamplesService } from '../examples.service';
-import { JsonValue } from '@prisma/runtime/library';
 import { RadioGroupPrefDirective } from '@admin/shared/directives';
 import { OutputFormComponent } from './output-form/output-form.component';
 import { OutputJsonCodeEditorComponent } from './output-json-code-editor/output-json-code-editor.component';
@@ -126,7 +125,7 @@ export class ExampleComponent {
 		if (!scenario) return;
 		this.scenario.set(scenario);
 		const scenarioExpectedOutputType = this.scenario()?.expectedOutputType;
-		if (!!scenarioExpectedOutputType) {
+		if (scenarioExpectedOutputType) {
 			this.expectedOutputType.set(scenarioExpectedOutputType);
 		}
 	}

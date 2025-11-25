@@ -14,13 +14,12 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import type { JsonObject, JsonValue } from '@prisma/runtime/library';
-import {
-	Field,
+import { Field, schemaFieldTypes } from '../../../../../output-schema.type';
+import { ControlContainer, NgForm } from '@angular/forms';
+import type {
 	OutputSchema,
 	OutputSchemaObject,
-	schemaFieldTypes,
-} from '../../../../../output-schema.type';
-import { ControlContainer, NgForm } from '@angular/forms';
+} from '@be/modules/examples/model';
 interface fieldWithValue extends Field {
 	value: JsonValue | undefined;
 	nestedObj?: JsonObject;

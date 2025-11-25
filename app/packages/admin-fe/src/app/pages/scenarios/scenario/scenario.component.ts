@@ -1,17 +1,17 @@
 import {
 	ChangeDetectionStrategy,
-	ChangeDetectorRef,
 	Component,
 	computed,
+	effect,
+	inject,
 	input,
 	resource,
-	signal,
-	ViewChild,
+	viewChild,
 } from '@angular/core';
-import { ActivatedRoute, RouterModule } from '@angular/router';
-import { FormsModule, NgForm } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
+import { NgForm } from '@angular/forms';
 import { AntDesignComponents } from '../../../shared/ant-design.imports';
-import { Scenario, ScenariosService } from '../scenarios.service';
+import { ScenariosService } from '../scenarios.service';
 import { ExamplesComponent } from './tabs/examples/examples.component';
 import { ConfigComponent } from './tabs/config/config.component';
 import { HeaderComponent } from './header/header.component';
@@ -34,10 +34,13 @@ import { NzSpinModule } from 'ng-zorro-antd/spin';
 })
 export class ScenarioComponent {
 	id = input<string | undefined>(undefined);
+	tab = input<string | undefined>(undefined);
 
 	// scenario = signal<Scenario | null>(null);
-	@ViewChild('myForm') myForm!: NgForm;
-	constructor(private service: ScenariosService) {}
+	myForm = viewChild<NgForm>('myForm');
+
+	private service = inject(ScenariosService);
+	private router = inject(Router);
 
 	scenarioResource = resource({
 		params: this.id,
@@ -74,9 +77,22 @@ export class ScenarioComponent {
 	}
 
 	submitForm() {
-		if (!this.myForm.valid) {
+		if (!this.myForm()?.valid) {
 			return;
 		}
 		this.updateScenario();
+	}
+
+	constructor() {
+		effect(() => {
+			const tab = this.tab();
+			// change url param tab=overview if it's empty
+			if (!tab) {
+				this.router.navigate([], {
+					queryParams: { tab: 'overview' },
+					queryParamsHandling: 'merge',
+				});
+			}
+		});
 	}
 }
