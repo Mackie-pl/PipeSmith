@@ -1,5 +1,6 @@
 import { Step } from "@prismabox/Step";
 import { t } from "elysia";
+import { OutputSchema } from "./output-schema";
 
 export const StepCleared = t.Composite([
 	t.Omit(Step, [
@@ -10,6 +11,7 @@ export const StepCleared = t.Composite([
 		"dependentOf",
 		"model",
 		"modelVariant",
+		"outputSchema",
 	]),
 	t.Object({
 		dependsOn: t.Array(t.Object({ id: t.Number() })),
@@ -22,5 +24,6 @@ export const StepCleared = t.Composite([
 				provider: t.Object({ id: t.Number(), name: t.String() }),
 			}),
 		),
+		outputSchema: OutputSchema,
 	}),
 ]);

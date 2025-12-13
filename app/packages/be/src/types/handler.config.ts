@@ -6,6 +6,13 @@ export const LLMHandlerConfig = t.Object({
 	temperature: t.Optional(t.Number({ minimum: 0, maximum: 2, default: 0.7 })),
 	maxTokens: t.Optional(t.Number({ minimum: 1, default: 1000 })),
 	stop: t.Optional(t.Array(t.String())),
+	schemaType: t.Optional(
+		t.Union([
+			t.Literal("node-output-schema"),
+			t.Literal("separate-json-schema"),
+			t.Literal("json-object"),
+		]),
+	),
 	_usedModelName: t.Optional(
 		t.String({
 			description:

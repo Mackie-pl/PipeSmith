@@ -27,6 +27,7 @@ import { AlertService } from '../alert.service';
 import { inject } from '@angular/core';
 import { ErrorCodes, WarningCodes } from '../types/alerts';
 import { nodeExporter } from './data-exporter';
+import { NzMessageRef, NzMessageService } from 'ng-zorro-antd/message';
 
 @Injectable()
 export class ReteService {
@@ -42,8 +43,12 @@ export class ReteService {
 	selectedEntity = signal<SelectorEntity | null>(null);
 	noConnectionError = signal<boolean>(false);
 	firstProcessCompleted = signal<boolean>(false);
+	slotsStateMap = signal<
+		Map<string, { connected: boolean; connectedToSchema: boolean }>
+	>(new Map());
 
 	alertService = inject(AlertService);
+	private readonly messageService = inject(NzMessageService);
 
 	selectedNode = computed(() => {
 		const id = this.selectedEntity()?.id;
@@ -71,16 +76,9 @@ export class ReteService {
 	}
 
 	private updateStatusForNode(node: CustomNode) {
-		console.log('node', node);
 		this.area?.update('node', node.id);
 		node.updateEditedState();
 		if (node instanceof DataNode && node.handlerType === HandlerType.LLM) {
-			console.log(
-				'node model',
-				node.model,
-				typeof node.model,
-				node.model === 'null',
-			);
 			if (node.model === 'null' || !node.model.variantId) {
 				if (node.handlerConfig?._usedModelName) {
 					this.alertService.addError(ErrorCodes.MODEL_DELETED, {
@@ -98,7 +96,6 @@ export class ReteService {
 
 	// update warnings/errors/edited states
 	updateStatus() {
-		console.log('update', this.editor()?.getNodes());
 		this.alertService.clear();
 		this.editor()
 			?.getNodes()
@@ -130,9 +127,10 @@ export class ReteService {
 			});
 		this.editor()
 			?.getNodes()
-			.forEach((n) => (n as CustomNode).updateEditedState());
+			.map((n) => n.updateEditedState());
 		this.noConnectionError.set(!isEntryNodeConnectedToExitNode);
 		this.firstProcessCompleted.set(true);
+		this.updateStatus();
 	}
 
 	getStepsData(): (typeof PipelinesModel.updateStepsBody.static)['steps'] {
@@ -279,6 +277,12 @@ export class ReteService {
 							}
 						: undefined;
 
+				if (step.handlerType === HandlerType.LLM) {
+					step.handlerConfig = step.handlerConfig || {};
+					step.handlerConfig.schemaType =
+						step.handlerConfig.schemaType || undefined;
+				}
+
 				// if (!modelData) this.alertService.addError(ErrorCodes.NO_MODEL);
 
 				node = new DataNode(
@@ -287,6 +291,14 @@ export class ReteService {
 					step,
 					modelData,
 				);
+				({
+					schemaType: node.inputSchemaType,
+					JSONSchema: node.inputSchema,
+				} = SchemaAnalyzer.BeIOSchemaToFeIOSchema(step.inputSchema));
+				({
+					schemaType: node.outputSchemaType,
+					JSONSchema: node.outputSchema,
+				} = SchemaAnalyzer.BeIOSchemaToFeIOSchema(step.outputSchema));
 				await this.editor()?.addNode(node);
 			}
 			const x: number =
@@ -310,11 +322,12 @@ export class ReteService {
 						this.editor()?.getNodes() as CustomNode[]
 					).find((n) => n.dbId === dependsOn.id);
 					if (dependsOnNode && node) {
+						// defaults below are keys on input/output elements
 						const conn = new ClassicPreset.Connection(
 							dependsOnNode,
-							'schema',
+							'default',
 							node,
-							'schema',
+							'default',
 						);
 
 						await this.editor()?.addConnection(conn as any);
@@ -367,5 +380,45 @@ export class ReteService {
 		return editor
 			.getNodes()
 			.some((node) => (node as CustomNode).isEdited());
+	}
+
+	// get from slot or slotS if multislot
+	getSchemaFromSlot(
+		node: CustomNode,
+		slot: 'input' | 'output',
+	): NzMessageRef | void {
+		let nonEmptySchemaSet = false;
+		const oppositeSlot = slot === 'input' ? 'output' : 'input';
+		const connectedNodes = this.editor()
+			?.getConnections()
+			.filter((conn) => {
+				return conn[slot === 'input' ? 'target' : 'source'] === node.id;
+			});
+		if (!connectedNodes?.length)
+			return this.messageService.create('error', 'No connected nodes');
+		if (node.getSchemaType(slot) === 'json-multi-slot') {
+			throw new Error('multi-slot not implemented');
+		} else {
+			const targetNode = this.editor()?.getNode(connectedNodes[0].target);
+			if (!targetNode) throw new Error('No connected nodes'); // should never happen
+			if (connectedNodes[0].targetInput === 'default') {
+				node.setSchemaType(
+					slot,
+					targetNode.getSchemaType(oppositeSlot),
+				);
+				node.setSchema(slot, targetNode.getSchema(oppositeSlot));
+				nonEmptySchemaSet = node.getSchemaType(slot) !== 'none';
+				const key = slot === 'input' ? 'inputs' : 'outputs';
+				(node[key].default?.socket as any).defined = true;
+			} else {
+				throw new Error('multi-slot not implemented');
+			}
+		}
+		if (nonEmptySchemaSet) {
+			this.messageService.create('success', 'Schema set');
+		} else {
+			this.messageService.create('warning', 'Empty schema used');
+		}
+		this.process();
 	}
 }

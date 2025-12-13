@@ -71,5 +71,17 @@ export const evaluationExamples = new Elysia({
 	.delete("/item/:id", async ({ params }) => {
 		const response = await ExamplesService.deleteItem(parseInt(params.id));
 		return response;
-	});
+	})
+	.delete(
+		"/items/:scenarioId",
+		async ({ params }) => {
+			const response = await ExamplesService.deleteAllItems(
+				parseInt(params.scenarioId),
+			);
+			return response;
+		},
+		{
+			query: ExamplesModel.getItemsByScenarioIdBody,
+		},
+	);
 export type EvaluationExamples = typeof evaluationExamples;

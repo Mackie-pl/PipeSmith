@@ -1,7 +1,8 @@
-import { CostProfile, HandlerType, RunStatus } from "@prisma/index";
+import { $Enums, CostProfile, HandlerType, RunStatus } from "@prisma/index";
 import type { ChatCompletionCreateParamsNonStreaming } from "openai/resources/index";
 
 import { GeneralError, ValidateError } from "./error.types";
+import { OutputSchema } from "@be/types/output-schema";
 
 /**
  * Context passed to all handlers during execution
@@ -29,13 +30,13 @@ export interface HandlerInput {
 		inputData: any;
 		expectedOutput?: any;
 		metadata?: any;
-		files: Array<{
+		files: {
 			id: number;
 			filename: string;
 			storageKey: string | null;
 			sourceUrl: string | null;
 			mimeType: string | null;
-		}>;
+		}[];
 	};
 	/** Step configuration */
 	step: {
@@ -43,8 +44,10 @@ export interface HandlerInput {
 		name: string | null;
 		handlerType: HandlerType;
 		handlerConfig: any;
-		inputSchema?: any;
-		outputSchema: any;
+		inputSchema?: OutputSchema | null;
+		inputSchemaType?: $Enums.OutputType;
+		outputSchema: OutputSchema | null;
+		outputSchemaType?: $Enums.OutputType;
 		modelId: number | null;
 		modelVariantId: number | null;
 	};
@@ -207,6 +210,15 @@ export interface ExecutionStats {
 	runningSteps: number;
 	totalCostNano: bigint;
 	totalTokens: number;
+}
+
+interface ResponseFormat {
+	type: "json_object";
+	json_schema: {
+		name: string;
+		strict: true;
+		schema: OutputSchema;
+	};
 }
 
 export type SerializableChatCompletionParams =

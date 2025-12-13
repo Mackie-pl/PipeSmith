@@ -37,41 +37,96 @@
 					<nz-radio-group
 						name="expectedOutputType"
 						[(ngModel)]="scenario()!.expectedOutputType"
+						(ngModelChange)="changeOutputType()"
 					>
 						<label nz-radio-button nzValue="JSON">JSON</label>
 						<label nz-radio-button nzValue="STRING">Text</label>
-
 						<label nz-radio-button nzValue="ENUM"
 							>Value from the list</label
 						>
 					</nz-radio-group>
 				</nz-form-control>
 			</nz-form-item>
-			@if (scenario()?.expectedOutputType === "JSON") {
-				<nz-form-item>
-					<nz-form-label [nzSpan]="5">Entry mode</nz-form-label>
-					<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
-						<nz-radio-group
-							name="entryMode"
-							[(ngModel)]="jsonSchemaEntryMode"
-							appRadioGroupPref="formVsJSON"
-							[defaultValue]="'JSON'"
-						>
-							<label nz-radio-button nzValue="FORM">Form</label>
-							<label nz-radio-button nzValue="JSON"
-								>raw JSON</label
+			@switch (scenario()?.expectedOutputType) {
+				@case ("JSON") {
+					<nz-form-item>
+						<nz-form-label [nzSpan]="5">Entry mode</nz-form-label>
+						<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
+							<nz-radio-group
+								name="entryMode"
+								[(ngModel)]="jsonSchemaEntryMode"
+								appRadioGroupPref="formVsJSON"
+								[defaultValue]="'JSON'"
 							>
-						</nz-radio-group>
-					</nz-form-control>
-				</nz-form-item>
-				@if (jsonSchemaEntryMode() === "FORM") {
-					<app-output-schema-form
-						[(outputSchemaJSON)]="expectedOutput"
-					></app-output-schema-form>
-				} @else if (jsonSchemaEntryMode() === "JSON") {
-					<app-output-schema-json-code-editor
-						[(outputSchema)]="expectedOutput"
-					></app-output-schema-json-code-editor>
+								<label nz-radio-button nzValue="FORM"
+									>Form</label
+								>
+								<label nz-radio-button nzValue="JSON"
+									>raw JSON</label
+								>
+							</nz-radio-group>
+						</nz-form-control>
+					</nz-form-item>
+					@let eo = expectedOutput();
+					@if (isOutputSchemaObject(eo)) {
+						@if (jsonSchemaEntryMode() === "FORM") {
+							<app-output-schema-form
+								[outputSchemaJSON]="eo"
+								(outputSchemaJSONChange)="
+									expectedOutput.set($event)
+								"
+							></app-output-schema-form>
+						} @else if (jsonSchemaEntryMode() === "JSON") {
+							<app-output-schema-json-code-editor
+								[outputSchema]="eo"
+								(outputSchemaChange)="
+									expectedOutput.set($event)
+								"
+							></app-output-schema-json-code-editor>
+						}
+					}
+				}
+				@case ("STRING") {
+					<nz-form-item>
+						<nz-form-label [nzSpan]="5">Max length</nz-form-label>
+						<nz-form-control [nzSpan]="12">
+							@let stringObj = expectedOutput();
+							@if (isString(stringObj)) {
+								<label
+									nz-checkbox
+									(nzCheckedChange)="
+										$event
+											? (stringObj.maxLength = 100)
+											: (stringObj.maxLength = undefined)
+									"
+								></label>
+								&nbsp;
+								<nz-input-number
+									name="maxLength"
+									[nzDisabled]="
+										stringObj.maxLength === undefined
+									"
+									[(ngModel)]="stringObj.maxLength"
+									nzMin="0"
+								/>
+								&nbsp;
+								<span>characters</span>
+							}
+						</nz-form-control>
+					</nz-form-item>
+				}
+				@case ("ENUM") {
+					<nz-form-item>
+						<nz-form-label [nzSpan]="5">Values</nz-form-label>
+						<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
+							@let enumObj = expectedOutput();
+							@if (isEnum(enumObj)) {
+								<app-tags-multi-string-input
+									[(tags)]="enumObj.enum"
+								></app-tags-multi-string-input>
+							}
+						</nz-form-control>
+					</nz-form-item>
 				}
 			}
 			<nz-form-item>

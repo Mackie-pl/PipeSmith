@@ -17,7 +17,6 @@ export class ExamplesService {
 		this.edenConfig.baseUrl,
 		this.edenConfig.config,
 	);
-	constructor() {}
 
 	addNewExampleItem(
 		scenario: Scenario | number,
@@ -90,5 +89,11 @@ export class ExamplesService {
 		},
 	) {
 		return this.be.examples.item({ id: id.toString() }).put(data);
+	}
+
+	deleteAllExamples(scenario: Scenario | number) {
+		const scenarioId =
+			typeof scenario === 'number' ? scenario : scenario.id;
+		return this.be.examples.items({ scenarioId }).delete();
 	}
 }

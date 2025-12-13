@@ -19,10 +19,7 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { FormsModule } from '@angular/forms';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
-import type {
-	OutputSchema,
-	OutputSchemaObject,
-} from '@be/modules/examples/model';
+import type { OutputSchema, OutputSchemaObject } from '@be/types/output-schema';
 import {
 	Field,
 	schemaFieldTypes,
@@ -69,28 +66,36 @@ export class OutputSchemaFormComponent {
 			minLength: 'minLength' in value ? value.minLength : undefined,
 			enum: 'enum' in value ? value.enum : undefined,
 			properties: 'properties' in value ? value.properties : undefined,
-			required: schemaRequired.includes(key),
+			required:
+				typeof schemaRequired === 'boolean'
+					? schemaRequired
+					: schemaRequired.includes(key),
 			items: 'items' in value ? value.items : undefined,
 		});
 
 		if (!schema) {
 			return;
 		}
-		if ('name' in schema) {
+		if ('name' in schema && schema.properties) {
 			schema.properties = schema.properties || {};
 			this.fields.set(
 				Object.entries(schema.properties).map(mapSchemaToField),
 			);
 			return;
 		}
-		const schemaObj: OutputSchema = schema || {
+		const schemaObj = schema || {
 			type: 'object',
 			properties: {},
 			required: [],
 		};
 		const schemaProps: Record<string, OutputSchema> =
-			schemaObj.properties || {};
-		const schemaRequired = schemaObj.required || [];
+			'properties' in schemaObj && schemaObj.properties
+				? schemaObj.properties
+				: {};
+		const schemaRequired =
+			'required' in schemaObj && schemaObj.required
+				? schemaObj.required
+				: [];
 		this.fields.set(Object.entries(schemaProps).map(mapSchemaToField));
 	}
 
@@ -173,14 +178,18 @@ export class OutputSchemaFormComponent {
 				case 'boolean':
 					schemaField = { type: 'boolean' };
 					break;
-				case 'enum':
-					schemaField = {
-						type: 'enum',
-						enum: field.enum || [],
-					};
-					break;
+				// case 'enum':
+				// 	schemaField = {
+				// 		type: 'enum',
+				// 		enum: field.enum || [],
+				// 	};
+				// 	break;
 				default:
 					schemaField = { type: 'string' };
+			}
+
+			if (field.enum) {
+				schemaField.enum = field.enum;
 			}
 
 			properties[field.name] = schemaField;

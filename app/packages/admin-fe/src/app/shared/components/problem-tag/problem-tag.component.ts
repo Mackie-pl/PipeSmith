@@ -16,6 +16,7 @@ const errorIconMap: Partial<Record<ValidationErrorCode, string>> = {
 	[ValidationErrorCode.VALUE_MISMATCH]: 'not-equal',
 	[ValidationErrorCode.DIFF_MISMATCH]: 'swap',
 	[ValidationErrorCode.CASE_MISMATCH]: 'letter-case',
+	[ValidationErrorCode.TYPE_MISMATCH]: 'type-mismatch',
 } as const;
 
 // const errorCharsMap: Partial<Record<ValidationErrorCode, string>> = {

@@ -10,7 +10,7 @@
 	</nz-form-item>
 </form>
 @if (!previewRows()) {
-	<input type="file" (change)="handleChange($event)" />
+	<input type="file" accept=".csv" (change)="handleChange($event)" />
 } @else {
 	<app-csv-preview
 		[rows]="previewRows()"

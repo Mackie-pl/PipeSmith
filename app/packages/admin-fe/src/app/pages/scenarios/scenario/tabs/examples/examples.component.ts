@@ -3,19 +3,20 @@ import {
 	inject,
 	ChangeDetectionStrategy,
 	input,
-	computed,
 	signal,
 	resource,
 } from '@angular/core';
 import { ExamplesService } from './examples.service';
 import { AntDesignComponents } from '@admin/shared/ant-design.imports';
-import { Example, Scenario } from '@prisma/index';
+import { Example } from '@prisma/index';
 import type { ScenariosService } from '../../../scenarios.service';
 import { RouterModule } from '@angular/router';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { ExampleComponent } from './example/example.component';
 import { ExampleImporterComponent } from './example-importer/example-importer.component';
 import { ImportConfig } from '../../scenario.types';
+import type { JsonObject } from '@prisma/runtime/library';
+import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
 
 type ScenarioType = Awaited<ReturnType<ScenariosService['getScenario']>> & {
 	examples: (Example & { files: { filename: string }[] })[];
@@ -26,7 +27,7 @@ type ScenarioType = Awaited<ReturnType<ScenariosService['getScenario']>> & {
 	templateUrl: './examples.component.html',
 	styleUrl: './examples.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [...AntDesignComponents, RouterModule],
+	imports: [...AntDesignComponents, RouterModule, NzDropDownModule],
 })
 export class ExamplesComponent {
 	isSimpleAddModalVisible = signal(false);
@@ -52,10 +53,19 @@ export class ExamplesComponent {
 	async onSimpleAddConfirm(instance: ExampleComponent) {
 		const scenario = this.scenario();
 		if (!scenario) return;
-		const expectedOutput =
-			instance.expectedOutputType() === 'JSON'
-				? instance.expectedOutput()
-				: instance.expectedOutputText();
+
+		let expectedOutput: string | JsonObject | null = null;
+		switch (instance.expectedOutputType()) {
+			case 'JSON':
+				expectedOutput = instance.expectedOutput();
+				break;
+			case 'STRING':
+				expectedOutput = instance.expectedOutputText();
+				break;
+			case 'ENUM':
+				expectedOutput = instance.expectedOutputEnumVal();
+				break;
+		}
 		await this.service.addNewExampleItem(
 			scenario.id,
 			instance.content(),
@@ -152,5 +162,14 @@ export class ExamplesComponent {
 	getFileNames(files: ScenarioType['examples'][number]['files']): string {
 		console.log(files, files.map((f) => f.filename).join(', '));
 		return files.map((f) => f.filename).join(', ');
+	}
+
+	async deleteAllExamples() {
+		const scenarioId = this.scenario()?.id;
+		if (!scenarioId) return;
+		this.loading.set(true);
+		await this.service.deleteAllExamples(scenarioId);
+		this.examples.reload();
+		this.loading.set(false);
 	}
 }

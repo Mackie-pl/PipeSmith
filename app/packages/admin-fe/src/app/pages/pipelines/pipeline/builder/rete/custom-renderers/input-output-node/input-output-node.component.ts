@@ -3,11 +3,13 @@ import { ClassicPreset } from 'rete';
 import { KeyValue } from '@angular/common';
 import { CommonModule } from '@angular/common';
 import { ReteModule } from 'rete-angular-plugin/20';
+import { UnsavedChanges } from '../unsaved-changes/unsaved-changes';
+import { BaseNode } from '../../custom-models/nodes/base-node';
 
 @Component({
 	templateUrl: './input-output-node.component.html',
 	styleUrls: ['./input-output-node.component.scss'],
-	imports: [ReteModule, CommonModule],
+	imports: [ReteModule, CommonModule, UnsavedChanges],
 	host: {
 		'data-testid': 'node',
 		'[class.selected]': 'data.selected',
@@ -15,7 +17,7 @@ import { ReteModule } from 'rete-angular-plugin/20';
 	},
 })
 export class InputOutputNodeComponent implements OnChanges {
-	@Input() data!: ClassicPreset.Node & { isEdited: () => boolean };
+	@Input() data!: BaseNode & { isEdited: () => boolean };
 	@Input() emit!: (data: any) => void;
 	@Input() rendered!: () => void;
 
@@ -33,7 +35,7 @@ export class InputOutputNodeComponent implements OnChanges {
 
 	sortByIndex<
 		N extends object,
-		T extends KeyValue<string, (N & { index?: number }) | undefined>
+		T extends KeyValue<string, (N & { index?: number }) | undefined>,
 	>(a: T, b: T) {
 		const ai = a.value?.index || 0;
 		const bi = b.value?.index || 0;

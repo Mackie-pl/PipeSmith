@@ -1,22 +1,25 @@
-import * as ExamplesModel from "../model";
+import { OutputSchema } from "@be/types/output-schema";
 
-export const getOnlyEnumValues = (
-	schema: ExamplesModel.OutputSchema | undefined,
-) => {
+export const getOnlyEnumValues = (schema: OutputSchema | undefined) => {
 	const allowedValues = [];
 	if (schema) {
-		if ("enum" in schema) {
+		if ("enum" in schema && schema.enum) {
 			allowedValues.push(...schema.enum);
-		} else if (schema.type === "object" && "enum" in schema.properties) {
+		} else if (
+			schema.type === "object" &&
+			schema.properties &&
+			"enum" in schema.properties
+		) {
 			const enumObj = schema.properties.enum;
-			if ("enum" in enumObj) allowedValues.push(...enumObj.enum);
+			if ("enum" in enumObj && enumObj.enum)
+				allowedValues.push(...enumObj.enum);
 		}
 	}
 	return allowedValues;
 };
 
 export const clearAndValidateEnumValues = (
-	allowedValues: string[],
+	allowedValues: unknown[],
 	expectedOutput: string,
 ) => {
 	if (!allowedValues.length)

@@ -1,27 +1,17 @@
-import { HandlerType } from "@prisma/index";
+import { HandlerType, OutputType } from "@prisma/index";
 import { BaseHandler } from "../base";
 import {
 	HandlerInput,
 	HandlerResult,
 	ExecutionContext,
-	SerializableChatCompletionParams,
 	ValidateResult,
 } from "../../types/types";
-import type {
-	ChatCompletion,
-	ChatCompletionAssistantMessageParam,
-	ChatCompletionCreateParams,
-	ChatCompletionSystemMessageParam,
-	ChatCompletionUserMessageParam,
-	CompletionUsage,
-} from "openai/resources/index";
 import { ValidateError, ValidationErrorCode } from "../../types/error.types";
 import { ValidationErrorFactory } from "../../helpers/error-factory/validation-error.factory";
 import { Value } from "@sinclair/typebox/value";
 import { LLMHandlerConfig } from "@be/types/handler.config";
-import { getDecryptedKey } from "@be/modules/inference/keys/service";
-import { clearBaseUrl } from "@be/helpers";
-import { getRunCost } from "@be/modules/experiments/cost-calculator";
+import { OutputSchema } from "@be/types/output-schema";
+import { executeLLMRequest } from "./executor";
 
 /**
  * LLM handler - Processes text using Large Language Models
@@ -58,10 +48,31 @@ export class LLMHandler extends BaseHandler {
 				promptTemplate = "{{text}}",
 				temperature = 0.7,
 				maxTokens = 1000,
+				schemaType = undefined,
 				// structuredOutput = false,
 				// outputSchema,
 				stop,
 			} = config;
+
+			let outputSchema: OutputSchema | undefined = undefined;
+			let outputSchemaType: OutputType | undefined = undefined;
+			if (
+				schemaType === "node-output-schema" &&
+				input.step.outputSchema &&
+				Value.Check(OutputSchema, input.step.outputSchema)
+			) {
+				outputSchema = input.step.outputSchema;
+				outputSchemaType = input.step.outputSchemaType;
+			}
+			// TODO handle separate output schema, maybe?
+
+			let structuredOutput: "json_object" | "json_schema" | undefined =
+				undefined;
+			if (outputSchema) {
+				structuredOutput = "json_schema";
+			} else if (schemaType === "json-object") {
+				structuredOutput = "json_object";
+			}
 
 			// Validate configuration
 			const configValidation = this.validateConfig(config);
@@ -101,7 +112,7 @@ export class LLMHandler extends BaseHandler {
 			}
 
 			// Execute LLM request
-			const llmResult = await this.executeLLMRequest({
+			const llmResult = await executeLLMRequest({
 				provider: input.model.variant.provider,
 				costProfile: input.model.costProfile,
 				modelName: input.model.name,
@@ -109,8 +120,9 @@ export class LLMHandler extends BaseHandler {
 				userPrompt: prompt,
 				temperature,
 				maxTokens,
-				// structuredOutput,
-				// outputSchema,
+				structuredOutput,
+				outputSchema,
+				outputSchemaType,
 				context,
 				stop,
 			});
@@ -122,17 +134,23 @@ export class LLMHandler extends BaseHandler {
 				);
 			}
 
+			let outputValidation: ValidateResult = {
+				valid: true,
+				errors: [],
+			};
 			// Validate output against schema
-			const outputValidation = this.validateOutput(
-				llmResult.data,
-				input.step.outputSchema,
-			);
-			if (!outputValidation.valid) {
-				return this.createValidationErrorResult(
-					outputValidation.errors || [],
-					true,
-					Date.now() - startTime,
+			if (input.step.outputSchema) {
+				outputValidation = this.validateOutput(
+					llmResult.data,
+					input.step.outputSchema,
 				);
+				if (!outputValidation.valid) {
+					return this.createValidationErrorResult(
+						outputValidation.errors ?? [],
+						true,
+						Date.now() - startTime,
+					);
+				}
 			}
 
 			return this.createSuccessOutput(
@@ -293,156 +311,4 @@ export class LLMHandler extends BaseHandler {
 
 	// Comment:
 	// '''{{text}}'''
-	/**
-	 * Execute LLM request via provider API
-	 */
-	private async executeLLMRequest(params: {
-		provider: NonNullable<HandlerInput["model"]>["variant"]["provider"];
-		costProfile: NonNullable<HandlerInput["model"]>["costProfile"];
-		modelName: string;
-		systemPrompt: string;
-		userPrompt: string;
-		temperature: number;
-		maxTokens: number;
-		structuredOutput?: boolean;
-		outputSchema?: any;
-		context: ExecutionContext;
-		stop?: string[];
-	}): Promise<{
-		success: boolean;
-		data?: any;
-		tokens?: { prompt: number; completion: number; total: number };
-		costNano?: bigint;
-		error?: string;
-		llmRequest?: SerializableChatCompletionParams;
-	}> {
-		const {
-			provider,
-			costProfile,
-			modelName,
-			systemPrompt,
-			userPrompt,
-			temperature,
-			maxTokens,
-			structuredOutput,
-			outputSchema,
-			context,
-		} = params;
-
-		try {
-			// Check for cancellation before making request
-			this.checkCancellation(context);
-
-			if (!provider.isOpenAICompatible) {
-				throw new Error(
-					`Provider ${provider.name} is not OpenAI compatible`,
-				);
-			}
-
-			// Prepare request body
-			const messages: (
-				| ChatCompletionSystemMessageParam
-				| ChatCompletionUserMessageParam
-				| ChatCompletionAssistantMessageParam
-			)[] = [
-				...(systemPrompt
-					? [{ role: "system" as const, content: systemPrompt }]
-					: []),
-				{ role: "user" as const, content: userPrompt },
-			];
-
-			const requestBody: SerializableChatCompletionParams = {
-				model: modelName,
-				messages,
-				temperature,
-				max_tokens: maxTokens,
-				stop: params.stop,
-			};
-			// console.log("Request body: ", requestBody);
-
-			// Add structured output if requested
-			// if (structuredOutput && outputSchema) {
-			// 	requestBody.response_format = {
-			// 		type: "json_object",
-			// 		schema: outputSchema,
-			// 	};
-			// }
-
-			const headers: Record<string, string> = {
-				"Content-Type": "application/json",
-			};
-			if (provider.keys.length > 0) {
-				const key = await getDecryptedKey(provider.keys[0].id);
-				headers.Authorization = `Bearer ${key}`;
-			}
-
-			if (!provider.baseUrl) {
-				throw new Error(`Provider ${provider.name} has no base URL`);
-			}
-
-			const baseUrl = clearBaseUrl(provider.baseUrl);
-
-			// Make API request
-			const response = await fetch(`${baseUrl}/v1/chat/completions`, {
-				method: "POST",
-				headers,
-				body: JSON.stringify(requestBody),
-				signal: context.cancellationToken.signal,
-			});
-
-			if (!response.ok) {
-				const errorText = await response.text();
-				throw new Error(
-					`LLM API request failed: ${response.status} ${errorText}`,
-				);
-			}
-
-			const result = (await response.json()) as ChatCompletion;
-
-			console.log("Received response from LLM provider", result);
-			// Extract response data
-			const content = result.choices[0]?.message?.content;
-			if (!content) {
-				throw new Error("No content in LLM response");
-			}
-
-			// Parse structured output if requested
-			let data = content;
-			if (structuredOutput) {
-				try {
-					data = JSON.parse(content);
-				} catch (parseError) {
-					throw new Error(
-						`Failed to parse structured output: ${parseError}`,
-					);
-				}
-			}
-
-			// Extract token usage
-			const usage: Partial<CompletionUsage> = result.usage ?? {};
-			const tokens = {
-				prompt: usage.prompt_tokens ?? 0,
-				completion: usage.completion_tokens ?? 0,
-				total: usage.total_tokens ?? 0,
-			};
-
-			const costNano = getRunCost(tokens, costProfile);
-
-			return {
-				success: true,
-				data,
-				tokens,
-				costNano,
-				llmRequest: requestBody,
-			};
-		} catch (error) {
-			return {
-				success: false,
-				error:
-					error instanceof Error
-						? error.message
-						: "Unknown LLM error",
-			};
-		}
-	}
 }

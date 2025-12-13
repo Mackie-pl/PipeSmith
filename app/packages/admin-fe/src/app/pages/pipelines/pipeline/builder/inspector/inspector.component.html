@@ -11,18 +11,19 @@
 </h2>
 <form #ngForm="ngForm" nz-form>
 	@let nodeValue = node();
+	<!-- Input schema below -->
 	@if (nodeValue && (isOutput() || isData())) {
 		<nz-form-item>
 			<nz-form-label for="inputSchemaType" [nzSpan]="24">
 				@if (isOutput()) {
 					<h3>Type:</h3>
 				} @else {
-					<h3>Output type:</h3>
+					<h3>Input:</h3>
 				}
 				@if (inputFromScenario()) {
 					<nz-cascader
 						#inputCascader
-						[nzOptions]="inputFromScenarioOptions()"
+						[nzOptions]="ioFromScenarioOptions()"
 						[nzShowSearch]="true"
 						(nzSelectionChange)="
 							onInputFromScenarioChange($event, 'input')
@@ -31,17 +32,17 @@
 					>
 					</nz-cascader>
 				} @else {
-					@if (isOutput()) {
-						<a
-							(click)="getInputFromScenario()"
-							class="change-options"
-							>get from scenario</a
-						>
-					} @else {
-						<a (click)="getInputFromSlot()" class="change-options"
-							>get from slot</a
-						>
-					}
+					<!-- @if (isOutput()) { -->
+					<a (click)="getInputFromScenario()" class="change-options"
+						>get from scenario</a
+					>
+					<!-- } @else { -->
+					<a
+						(click)="getSchemaFromSlot.emit('input')"
+						class="change-options"
+						>get from slot</a
+					>
+					<!-- } -->
 				}
 			</nz-form-label>
 			<nz-form-control [nzSpan]="24">
@@ -49,36 +50,56 @@
 					[(ngModel)]="nodeValue.inputSchemaType"
 					id="inputSchemaType"
 					name="inputSchemaType"
+					(ngModelChange)="onInputSchemaTypeChange()"
 				>
-					<nz-option
-						[nzValue]="'none'"
-						nzLabel="Unknown (don't verify)"
-					></nz-option>
-					<nz-option nzValue="image" nzLabel="Image"></nz-option>
-					<nz-option nzValue="text" nzLabel="Text"></nz-option>
-					<nz-option nzValue="json" nzLabel="JSON"></nz-option>
-					<nz-option nzValue="video" nzLabel="Video"></nz-option>
-					<nz-option nzValue="audio" nzLabel="Audio"></nz-option>
-					<nz-option
-						nzValue="image-text"
-						nzLabel="Image + Text"
-					></nz-option>
+					@for (option of ioTypeOptions; track $index) {
+						<nz-option
+							[nzValue]="option.value"
+							[nzLabel]="option.label"
+						></nz-option>
+					}
 				</nz-select>
 			</nz-form-control>
 		</nz-form-item>
+		@switch (nodeValue.inputSchemaType) {
+			@case ("enum") {
+				<nz-form-item>
+					<nz-form-label> Values </nz-form-label>
+					<nz-form-control>
+						@if (nodeValue.inputSchema; as schema) {
+							@if (isObject(schema)) {
+								@let enumObj = schema.properties.enum;
+								@if (isEnum(enumObj)) {
+									<app-tags-multi-string-input
+										[(tags)]="enumObj.enum"
+									></app-tags-multi-string-input>
+								}
+							}
+
+							@if (isEnum(schema)) {
+								<app-tags-multi-string-input
+									[(tags)]="schema.enum"
+								></app-tags-multi-string-input>
+							}
+						}
+					</nz-form-control>
+				</nz-form-item>
+			}
+		}
 	}
+	<!-- Output schema below -->
 	@if (nodeValue && (isInput() || isData())) {
 		<nz-form-item>
 			<nz-form-label for="outputSchemaType" [nzSpan]="24">
 				@if (isInput()) {
 					<h3>Type:</h3>
 				} @else {
-					<h3>Input type:</h3>
+					<h3>Output:</h3>
 				}
 				@if (outputFromScenario()) {
 					<nz-cascader
 						#outputCascader
-						[nzOptions]="outputFromScenarioOptions()"
+						[nzOptions]="ioFromScenarioOptions()"
 						[nzShowSearch]="true"
 						(nzSelectionChange)="
 							onInputFromScenarioChange($event, 'output')
@@ -90,6 +111,11 @@
 					<a (click)="getOutputFromScenario()" class="change-options"
 						>get from scenario</a
 					>
+					<a
+						(click)="getSchemaFromSlot.emit('output')"
+						class="change-options"
+						>get from slot</a
+					>
 				}
 			</nz-form-label>
 			<nz-form-control [nzSpan]="24">
@@ -97,22 +123,40 @@
 					[(ngModel)]="nodeValue.outputSchemaType"
 					name="outputSchemaType"
 				>
-					<nz-option
-						[nzValue]="'none'"
-						nzLabel="Unknown (don't verify)"
-					></nz-option>
-					<nz-option nzValue="image" nzLabel="Image"></nz-option>
-					<nz-option nzValue="text" nzLabel="Text"></nz-option>
-					<nz-option nzValue="json" nzLabel="JSON"></nz-option>
-					<nz-option nzValue="video" nzLabel="Video"></nz-option>
-					<nz-option nzValue="audio" nzLabel="Audio"></nz-option>
-					<nz-option
-						nzValue="image-text"
-						nzLabel="Image + Text"
-					></nz-option>
+					@for (option of ioTypeOptions; track $index) {
+						<nz-option
+							[nzValue]="option.value"
+							[nzLabel]="option.label"
+						></nz-option>
+					}
 				</nz-select>
 			</nz-form-control>
 		</nz-form-item>
+		@switch (nodeValue.outputSchemaType) {
+			@case ("enum") {
+				<nz-form-item>
+					<nz-form-label> Values </nz-form-label>
+					<nz-form-control>
+						@if (nodeValue.outputSchema; as schema) {
+							@if (isObject(schema)) {
+								@let enumObj = schema.properties.enum;
+								@if (isEnum(enumObj)) {
+									<app-tags-multi-string-input
+										[(tags)]="enumObj.enum"
+									></app-tags-multi-string-input>
+								}
+							}
+
+							@if (isEnum(schema)) {
+								<app-tags-multi-string-input
+									[(tags)]="schema.enum"
+								></app-tags-multi-string-input>
+							}
+						}
+					</nz-form-control>
+				</nz-form-item>
+			}
+		}
 	}
 	@if (nodeValue | appIsData) {
 		<nz-form-item>
@@ -137,205 +181,11 @@
 			</nz-form-control>
 		</nz-form-item>
 		@if (nodeValue.handlerType === HandlerType.LLM) {
-			<nz-form-item>
-				<nz-form-label for="model" [nzSpan]="24">
-					<h3>Model:</h3>
-				</nz-form-label>
-				<nz-form-control
-					[nzSpan]="24"
-					nzHasFeedback
-					[nzValidateStatus]="
-						nodeValue.model === 'null' ? 'error' : ''
-					"
-				>
-					<nz-select
-						[(ngModel)]="nodeValue.model"
-						[compareWith]="compareModel"
-						(ngModelChange)="update.emit()"
-						required
-						nzStatus="error"
-						name="model"
-					>
-						<nz-option [nzValue]="'null'" nzLabel="?"></nz-option>
-						@for (model of modelOptions(); track $index) {
-							<nz-option
-								[nzValue]="model.value"
-								[nzLabel]="model.label || model.value"
-							></nz-option>
-						}
-					</nz-select>
-				</nz-form-control>
-			</nz-form-item>
-			<nz-form-item>
-				<nz-form-label for="promptTemplate" [nzSpan]="24">
-					<h3>
-						Prompt template:
-						<nz-icon
-							nzType="info-circle"
-							nzTheme="outline"
-							[title]="
-								'You should use input slots like {{text}} for string inputs or named input slots for properties.'
-							"
-						/>
-					</h3>
-				</nz-form-label>
-				<nz-form-control [nzSpan]="24" [nzWarningTip]="warningTip">
-					<textarea
-						nz-input
-						placeholder="Enter prompt for model"
-						nzAutosize
-						[(ngModel)]="nodeValue.handlerConfig.promptTemplate"
-						required
-						appPromptTemplate
-						(ngModelChange)="update.emit()"
-						name="promptTemplate"
-					></textarea>
-					<ng-template #warningTip let-control>
-						@if (control.errors?.["zeroInputSlots"]) {
-							No input slots defined. We'll automatically add
-							input at the end, but results might be sub-optimal.
-						}
-					</ng-template>
-				</nz-form-control>
-			</nz-form-item>
-			<nz-collapse>
-				<nz-collapse-panel [nzHeader]="collapseHeader">
-					<nz-form-item>
-						<nz-form-label for="temperature" [nzSpan]="24">
-							<h3>
-								<nz-switch
-									name="temperature-switch"
-									[ngModel]="
-										nodeValue.handlerConfig.temperature !==
-										undefined
-									"
-									(ngModelChange)="
-										toggleConfig('temperature', 1)
-									"
-								></nz-switch
-								>Temperature:
-								{{
-									nodeValue.handlerConfig.temperature !==
-									undefined
-										? nodeValue.handlerConfig.temperature
-										: "auto"
-								}}
-							</h3>
-						</nz-form-label>
-						<nz-form-control
-							[nzSpan]="24"
-							[class.hidden]="
-								nodeValue.handlerConfig.temperature ===
-								undefined
-							"
-						>
-							<nz-slider
-								[(ngModel)]="
-									nodeValue.handlerConfig.temperature
-								"
-								[nzMin]="0"
-								[nzStep]="0.01"
-								[nzMax]="2"
-								[(ngModel)]="
-									nodeValue.handlerConfig.temperature
-								"
-								(ngModelChange)="doUpdate()"
-								name="temperature"
-							></nz-slider>
-						</nz-form-control>
-					</nz-form-item>
-					<nz-form-item>
-						<nz-form-label for="maxTokens" [nzSpan]="24">
-							<h3>
-								<nz-switch
-									name="maxTokens-switch"
-									[ngModel]="
-										nodeValue.handlerConfig.maxTokens !==
-										undefined
-									"
-									(ngModelChange)="
-										toggleConfig('maxTokens', 1000)
-									"
-								></nz-switch
-								>Max tokens:
-								{{
-									nodeValue.handlerConfig.maxTokens !==
-									undefined
-										? ""
-										: "auto"
-								}}
-							</h3>
-						</nz-form-label>
-						<nz-form-control
-							[nzSpan]="24"
-							[class.hidden]="
-								nodeValue.handlerConfig.maxTokens === undefined
-							"
-						>
-							<nz-input-number
-								[(ngModel)]="nodeValue.handlerConfig.maxTokens"
-								(ngModelChange)="doUpdate()"
-								name="maxTokens"
-							/>
-						</nz-form-control>
-					</nz-form-item>
-					<nz-form-item>
-						<nz-form-label for="stop" [nzSpan]="24">
-							<h3>
-								<nz-switch
-									name="stop-switch"
-									[ngModel]="
-										nodeValue.handlerConfig.stop !==
-										undefined
-									"
-									(ngModelChange)="toggleConfig('stop', [])"
-								></nz-switch>
-								Stop words:
-								{{
-									nodeValue.handlerConfig.stop !== undefined
-										? ""
-										: "auto"
-								}}
-							</h3>
-						</nz-form-label>
-						<nz-form-control
-							[nzSpan]="24"
-							[class.hidden]="
-								nodeValue.handlerConfig.stop === undefined
-							"
-						>
-							<nz-select
-								nzMode="tags"
-								nzPlaceHolder="Enter stop words"
-								name="stop"
-								[(ngModel)]="nodeValue.handlerConfig.stop"
-								(ngModelChange)="doUpdate()"
-							>
-								@for (option of stopOptions; track option) {
-									<nz-option
-										[nzLabel]="option.label"
-										[nzValue]="option.value"
-									></nz-option>
-								}
-							</nz-select>
-							<!-- <input
-								nz-input
-								[(ngModel)]="nodeValue.handlerConfig.stop"
-								(ngModelChange)="update.emit()"
-								name="stop"
-							/> -->
-						</nz-form-control>
-					</nz-form-item>
-				</nz-collapse-panel>
-			</nz-collapse>
-			<ng-template #collapseHeader>
-				<nz-badge
-					[nzColor]="advancedCount() ? 'blue' : ''"
-					[nzCount]="advancedCount()"
-				>
-					<h3>Advanced</h3>
-				</nz-badge>
-			</ng-template>
+			<app-llm
+				[nodeValue]="nodeValue"
+				[modelsResponse]="modelsResponse()"
+				(update)="update.emit()"
+			></app-llm>
 		}
 	}
 </form>

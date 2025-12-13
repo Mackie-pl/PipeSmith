@@ -3,7 +3,6 @@ import { BaseNode } from './base-node';
 import { CustomSocket } from '../custom-socket';
 import { HandlerType, NodeData } from '../../types';
 import type { StepPlain } from '@prismabox/Step';
-import { MainInputOutputTypes } from '@admin/types/types';
 import { signal } from '@angular/core';
 import { notEmpty } from '@admin/shared/utils/helpers';
 
@@ -18,15 +17,15 @@ export class OutputNode extends BaseNode {
 	// inputSchema?: Record<string, unknown>;
 	// isEdited = signal<boolean>(false);
 	constructor(dbData?: typeof StepPlain.static) {
-		const socket = new CustomSocket('socket');
-		super(HandlerType.EXIT, 'Output', dbData, socket);
+		const socket = new CustomSocket('default');
+		super(HandlerType.EXIT, 'Output', dbData);
 
 		// this.addInput("exec", new ClassicPreset.Input(socket, "Exec", true));
 		// this.addControl(
 		//   "value",
 		//   new ClassicPreset.InputControl("number", { initial: seconds })
 		// );
-		this.addInput('schema', new ClassicPreset.Input(socket));
+		this.addInput('default', new ClassicPreset.Input(socket));
 	}
 
 	// set inputSchemaType(type: MainInputOutputTypes) {
@@ -60,20 +59,21 @@ export class OutputNode extends BaseNode {
 		);
 	}
 
-	data(inputs: { schema?: NodeData | Array<NodeData> }): {
-		schema: NodeData;
+	data(inputs: { default?: NodeData | NodeData[] }): {
+		default: NodeData;
 	} {
 		// Handle case where Rete.js passes schema as an array
-		const schemaData = Array.isArray(inputs.schema)
-			? inputs.schema[0]
-			: inputs.schema;
+		const schemaData = Array.isArray(inputs.default)
+			? inputs.default[0]
+			: inputs.default;
 
 		this.entryNodeConnected.set(schemaData?.entryNodeConnected || false);
-		this.dependsOn = Array.isArray(inputs.schema)
-			? inputs.schema.map((s) => s.dbId || s.nodeId).filter(notEmpty)
-			: [inputs.schema?.dbId || inputs.schema?.nodeId].filter(notEmpty);
+
+		this.dependsOn = Array.isArray(inputs.default)
+			? inputs.default.map((s) => s.dbId || s.nodeId).filter(notEmpty)
+			: [inputs.default?.dbId || inputs.default?.nodeId].filter(notEmpty);
 		return {
-			schema: {
+			default: {
 				type: this._outputSchemaType,
 				schema: this._outputSchema,
 				entryNodeConnected: schemaData?.entryNodeConnected || false,

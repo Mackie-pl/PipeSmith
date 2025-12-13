@@ -20,8 +20,16 @@ import { OutputSchemaJsonCodeEditorComponent } from './output-schema-json-code-e
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { RadioGroupPrefDirective } from '@admin/shared/directives';
 import { PreferencesService } from '@admin/shared/services/preferences.service';
-import { OutputSchemaObject } from '@be/modules/examples/model';
-import { isOutputSchemaObject } from '@admin/pages/scenarios/output-schema.type';
+import type { OutputSchema } from '@be/types/output-schema';
+import {
+	isEnum,
+	isOutputSchema,
+	isOutputSchemaObject,
+	isString,
+} from '@admin/pages/scenarios/output-schema.type';
+import { TagsMultiStringInput } from '@admin/shared/components/tags-multi-string-input/tags-multi-string-input';
+import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
+import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
 type ScenarioType = Awaited<ReturnType<ScenariosService['getScenario']>> & {
 	examples: Example[];
 };
@@ -42,13 +50,16 @@ type ScenarioType = Awaited<ReturnType<ScenariosService['getScenario']>> & {
 		OutputSchemaFormComponent,
 		OutputSchemaJsonCodeEditorComponent,
 		RadioGroupPrefDirective,
+		TagsMultiStringInput,
+		NzInputNumberModule,
+		NzCheckboxModule,
 	],
 })
 export class ConfigComponent {
 	scenario = input<ScenarioType | null>();
 	defineOutputSchema = signal(false);
 	jsonSchemaEntryMode = signal<'JSON' | 'FORM'>('JSON');
-	expectedOutput = signal<OutputSchemaObject | null>(null);
+	expectedOutput = signal<OutputSchema | null>(null);
 
 	private service = inject(ScenariosService);
 	private message = inject(NzMessageService);
@@ -65,14 +76,41 @@ export class ConfigComponent {
 	private onUpdateScenario(currentScenario: ScenarioType | null | undefined) {
 		const expectedOutputSchema = currentScenario?.expectedOutputSchema;
 		this.defineOutputSchema.set(expectedOutputSchema !== null);
-		if (isOutputSchemaObject(expectedOutputSchema)) {
-			this.expectedOutput.set(expectedOutputSchema);
+		if (isOutputSchema(expectedOutputSchema)) {
+			this.expectedOutput.set(expectedOutputSchema || null);
 		} else {
 			this.expectedOutput.set({
 				type: 'object',
 				properties: {},
 				required: [],
 			});
+		}
+	}
+
+	changeOutputType() {
+		console.log('changeOutputType', this.expectedOutput());
+		const existing = this.expectedOutput();
+		switch (this.scenario()?.expectedOutputType) {
+			case 'JSON':
+				this.expectedOutput.set(
+					existing ?? {
+						type: 'object',
+						properties: {},
+						required: [],
+					},
+				);
+				break;
+			case 'STRING':
+				this.expectedOutput.set({
+					type: 'string',
+				});
+				break;
+			case 'ENUM':
+				this.expectedOutput.set({
+					type: 'string',
+					enum: [],
+				});
+				break;
 		}
 	}
 
@@ -88,4 +126,8 @@ export class ConfigComponent {
 
 		this.message.success('Scenario updated successfully');
 	}
+
+	isEnum = isEnum;
+	isString = isString;
+	isOutputSchemaObject = isOutputSchemaObject;
 }

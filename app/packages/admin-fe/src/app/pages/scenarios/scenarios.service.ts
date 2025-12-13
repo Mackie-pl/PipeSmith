@@ -34,6 +34,7 @@ export class ScenariosService {
 		return response.data;
 	}
 
+	// get scenario with last 5 examples
 	async getScenariosWithExamples() {
 		const response = await this.be.scenarios['with-examples'].get();
 		if (!response.data) {
@@ -41,7 +42,7 @@ export class ScenariosService {
 				'Failed to fetch evaluation scenarios with examples',
 			);
 		}
-		return response.data.map((scenario) => {
+		return response.data.data.map((scenario) => {
 			return {
 				...scenario,
 				examples: scenario.examples.map((example) =>
@@ -61,9 +62,21 @@ export class ScenariosService {
 				response.error?.value ?? 'Unknown error',
 			);
 		}
-		return response.data;
+		return response.data.item;
 	}
 
+	async getScenarioWithExamples(id: string, skipErrors?: number[]) {
+		const response = await this.be.scenarios['item-with-examples']({
+			id,
+		}).get({ headers: { 'skip-errors': skipErrors?.join(',') } });
+		if (!response.data) {
+			throw new BeError(
+				response.status,
+				response.error?.value ?? 'Unknown error',
+			);
+		}
+		return response.data.item;
+	}
 	addNewScenario(name: string) {
 		return this.be.scenarios.post({ name });
 	}
@@ -77,3 +90,6 @@ export class ScenariosService {
 }
 
 export type Scenario = Awaited<ReturnType<ScenariosService['getScenario']>>;
+export type ScenarioWithExamples = Awaited<
+	ReturnType<ScenariosService['getScenariosWithExamples']>
+>[number];

@@ -1,9 +1,10 @@
-import { PrismaClient, Prisma, Scenario } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { status } from "elysia";
 import type { EvaluationScenarioModel } from "./model";
 import { ScenarioInputUpdate } from "@prismabox/Scenario";
-
+import { Value } from "@sinclair/typebox/value";
 import { prisma } from "@be/db/db";
+import { OutputSchema } from "@be/types/output-schema";
 
 type ScenarioWithRelations = Prisma.ScenarioGetPayload<{
 	include: { examples: { include: { files: true } } };
@@ -44,11 +45,28 @@ export abstract class ScenarioService {
 					include: {
 						files: true,
 					},
+					take: 5,
 				},
 			},
 		});
+		console.log(
+			"aaa",
+			scenarios.map((scenario) => scenario.expectedOutputSchema),
+		);
 
-		return scenarios;
+		return {
+			data: scenarios.map((scenario) => ({
+				...scenario,
+				expectedOutputSchema: Value.Check(
+					OutputSchema,
+					scenario.expectedOutputSchema,
+				)
+					? scenario.expectedOutputSchema
+					: null,
+			})),
+		};
+
+		// type is enum here, it doesent exist in json schema!!
 	}
 
 	static async getScenariosWithExampleCount() {
@@ -71,43 +89,57 @@ export abstract class ScenarioService {
 	/**
 	 * Get a single evaluation scenario by ID
 	 */
-	static async getScenario(id: number, includeRelations = false) {
+	static async getScenario(id: number) {
 		const scenario = await prisma.scenario.findUnique({
 			where: { id },
-			...(includeRelations && {
-				include: {
-					examples: {
-						include: {
-							files: true,
-						},
-					},
-					// runs: {
-					//   select: {
-					//     id: true,
-					//     createdAt: true,
-					//   },
-					//   orderBy: {
-					//     createdAt: "desc",
-					//   },
-					// },
-					// steps: {
-					//   select: {
-					//     id: true,
-					//     name: true,
-					//     systemPromptTemplate: true,
-					//     promptTemplate: true,
-					//     includeFiles: true,
-					//   },
-					// },
-				},
-			}),
 		});
 
 		if (!scenario) {
 			throw status(404, "Evaluation scenario not found");
 		}
 
-		return scenario as ScenarioWithRelations;
+		// return scenario as ScenarioWithRelations;
+		return {
+			item: {
+				...scenario,
+				expectedOutputSchema: Value.Check(
+					OutputSchema,
+					scenario.expectedOutputSchema,
+				)
+					? scenario.expectedOutputSchema
+					: null,
+			},
+		};
+	}
+
+	static async getScenarioWithExamples(id: number) {
+		const scenario = await prisma.scenario.findUnique({
+			where: { id },
+			include: {
+				examples: {
+					include: {
+						files: true,
+					},
+				},
+			},
+		});
+
+		if (!scenario) {
+			throw status(404, "Evaluation scenario not found");
+		}
+
+		// return scenario as ScenarioWithRelations;
+		return {
+			item: {
+				...scenario,
+				expectedOutputSchema: Value.Check(
+					OutputSchema,
+					scenario.expectedOutputSchema,
+				)
+					? scenario.expectedOutputSchema
+					: null,
+			},
+		};
 	}
 
 	/**

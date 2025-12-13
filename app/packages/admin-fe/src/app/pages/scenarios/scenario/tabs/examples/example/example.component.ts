@@ -4,6 +4,7 @@ import {
 	signal,
 	inject,
 	computed,
+	effect,
 } from '@angular/core';
 import { AntDesignComponents } from '@admin/shared/ant-design.imports';
 import { FormsModule } from '@angular/forms';
@@ -13,11 +14,17 @@ import { RadioGroupPrefDirective } from '@admin/shared/directives';
 import { OutputFormComponent } from './output-form/output-form.component';
 import { OutputJsonCodeEditorComponent } from './output-json-code-editor/output-json-code-editor.component';
 import { ScenariosService } from '@admin/pages/scenarios/scenarios.service';
-import { isOutputSchemaObject } from '@admin/pages/scenarios/output-schema.type';
+import {
+	isEnum,
+	isObject,
+	isOutputSchemaObject,
+} from '@admin/pages/scenarios/output-schema.type';
 import type { $Enums, Asset } from '@prisma/index';
 import type { JsonObject } from '@prisma/runtime/library';
-import { NZ_MODAL_DATA } from 'ng-zorro-antd/modal';
+import { NZ_MODAL_DATA, NzModalRef } from 'ng-zorro-antd/modal';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+import type { OutputSchema } from '@be/types/output-schema';
 
 @Component({
 	selector: 'app-example',
@@ -31,6 +38,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 		OutputFormComponent,
 		OutputJsonCodeEditorComponent,
 		RouterModule,
+		NzSelectModule,
 	],
 })
 export class ExampleComponent {
@@ -52,6 +60,7 @@ export class ExampleComponent {
 	> | null>(null);
 	expectedOutput = signal<JsonObject | null>(null);
 	expectedOutputText = signal<string | null>(null);
+	expectedOutputEnumVal = signal<string | null>(null);
 	isSeparatePage = signal(false);
 	validJSONCodeEditorOutput = signal(false);
 	expectedOutputType = signal<$Enums.OutputType | null>(null);
@@ -69,11 +78,14 @@ export class ExampleComponent {
 			!!this.expectedOutput();
 		const isValidWithString =
 			expectedOutputType === 'STRING' && !!this.expectedOutputText();
+		const isValidWithEnum =
+			expectedOutputType === 'ENUM' && !!this.expectedOutputEnumVal();
 		const isValidWithNull = expectedOutputType === null;
 		return (
 			isValidWithCodeEditor ||
 			isValidWithForm ||
 			isValidWithString ||
+			isValidWithEnum ||
 			isValidWithNull
 		);
 	});
@@ -88,6 +100,7 @@ export class ExampleComponent {
 	private exampleService = inject(ExamplesService);
 	private route = inject(ActivatedRoute);
 	private messages = inject(NzMessageService);
+	readonly nzModalRef = inject(NzModalRef, { optional: true });
 
 	constructor() {
 		this.route.params.subscribe(async (params) => {
@@ -97,6 +110,35 @@ export class ExampleComponent {
 			);
 			if (!this.scenario() || !this.isSeparatePage()) return;
 			this.getExample(params['exampleId']);
+		});
+
+		effect(() => {
+			if (this.scenario()?.expectedOutputType) {
+				this.defineOutputSchema.set(true);
+			}
+		});
+
+		effect(() => {
+			if (!this.nzModalRef) return;
+			let disable = false;
+
+			const isOutputDefinedOnScenario =
+				!!this.scenario()?.expectedOutputType;
+
+			if (isOutputDefinedOnScenario && !this.defineOutputSchema())
+				disable = true;
+			if (!this.isValidOutput()) disable = true;
+			if (
+				this.inputType() === 'json' &&
+				!this.validJSONCodeEditorOutput()
+			)
+				disable = true;
+			else if (this.inputType() === 'text' && !this.content().length)
+				disable = true;
+
+			this.nzModalRef.updateConfig({
+				nzOkDisabled: disable,
+			});
 		});
 	}
 
@@ -188,6 +230,11 @@ export class ExampleComponent {
 
 				this.expectedOutputText.set(text || '');
 			}
+			if (example.expectedOutputType === 'ENUM') {
+				this.expectedOutputEnumVal.set(
+					example.expectedOutput as string,
+				);
+			}
 		}
 		// this.assetUrls.set(
 		// 	example.files
@@ -204,10 +251,18 @@ export class ExampleComponent {
 			this.inputType() === 'text'
 				? this.content()
 				: JSON.parse(this.content());
-		const expectedOutput =
-			this.expectedOutputType() === 'JSON'
-				? this.expectedOutput()
-				: this.expectedOutputText();
+		let expectedOutput: string | JsonObject | null = null;
+		switch (this.expectedOutputType()) {
+			case 'JSON':
+				expectedOutput = this.expectedOutput();
+				break;
+			case 'STRING':
+				expectedOutput = this.expectedOutputText();
+				break;
+			case 'ENUM':
+				expectedOutput = this.expectedOutputEnumVal();
+				break;
+		}
 		await this.exampleService.updateExample(exampleId, {
 			inputData,
 			filesToDeleteIds: this.example()
@@ -231,10 +286,27 @@ export class ExampleComponent {
 		);
 	}
 
+	getEnumVals(path: string[]): string[] {
+		const schema = this.scenario()?.expectedOutputSchema;
+		if (isEnum(schema)) return schema.enum;
+		if (!isOutputSchemaObject(schema)) return [];
+		let obj: OutputSchema | undefined | null = schema;
+		for (const pathEl of path) {
+			if (!obj || !('properties' in obj) || !obj.properties) continue;
+			obj = obj.properties[pathEl];
+		}
+		if (isEnum(obj)) {
+			return obj.enum;
+		}
+		return [];
+	}
+
 	openUrl(url: string | null, event: MouseEvent) {
 		event.preventDefault();
 		if (!url) return;
 		// open in small popup native window
 		window.open(url, '_blank', 'width=600,height=600');
 	}
+
+	isObject = isObject;
 }

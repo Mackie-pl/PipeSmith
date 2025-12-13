@@ -16,7 +16,7 @@
 </div>
 <div
 	class="output"
-	*ngFor="let output of data.outputs | keyvalue : sortByIndex"
+	*ngFor="let output of data.outputs | keyvalue: sortByIndex"
 	[attr.data-testid]="'output-' + output.key"
 >
 	<div class="output-title" data-testid="output-title">
@@ -31,7 +31,7 @@
 			key: output.key,
 			nodeId: data.id,
 			payload: output.value?.socket,
-			seed: seed
+			seed: seed,
 		}"
 		[emit]="emit"
 		data-testid="output-socket"
@@ -39,7 +39,7 @@
 </div>
 <div
 	class="control"
-	*ngFor="let control of data.controls | keyvalue : sortByIndex"
+	*ngFor="let control of data.controls | keyvalue: sortByIndex"
 	refComponent
 	[data]="{ type: 'control', payload: control.value }"
 	[emit]="emit"
@@ -47,7 +47,7 @@
 ></div>
 <div
 	class="input"
-	*ngFor="let input of data.inputs | keyvalue : sortByIndex"
+	*ngFor="let input of data.inputs | keyvalue: sortByIndex"
 	[attr.data-testid]="'input-' + input.key"
 >
 	<div
@@ -59,7 +59,7 @@
 			key: input.key,
 			nodeId: data.id,
 			payload: input.value?.socket,
-			seed: seed
+			seed: seed,
 		}"
 		[emit]="emit"
 		data-testid="input-socket"
@@ -82,3 +82,4 @@
 		data-testid="input-control"
 	></div>
 </div>
+<app-unsaved-changes [editedProps]="data.editedProps()"></app-unsaved-changes>

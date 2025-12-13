@@ -1,21 +1,36 @@
 import { MainInputOutputTypes } from '@admin/types/types';
+import type { OutputSchema, OutputSchemaObject } from '@be/types/output-schema';
+
+type Props = OutputSchemaObject['properties'];
 
 export class SchemaAnalyzer {
-	static BeIOSchemaToFeIOSchema(beIOSchema: Object | null): {
+	static BeIOSchemaToFeIOSchema(beIOSchema: OutputSchema | null): {
 		schemaType: MainInputOutputTypes;
-		JSONSchema?: Record<string, unknown>;
+		JSONSchema?: OutputSchema;
 	} {
 		if (!beIOSchema || typeof beIOSchema !== 'object') {
 			return { schemaType: 'none' };
 		}
 
-		const schema = beIOSchema as Record<string, any>;
+		const schema = beIOSchema;
 
 		// Handle array types first
 		if (schema['type'] === 'array' && schema['items']) {
 			const itemType = this.BeIOSchemaToFeIOSchema(schema['items']);
 			return itemType;
 		}
+
+		console.log('SchemaAnalyzer', schema, JSON.stringify(schema));
+
+		if (
+			'enum' in schema ||
+			('properties' in schema &&
+				schema.properties &&
+				'enum' in schema.properties)
+		) {
+			return { schemaType: 'enum', JSONSchema: schema };
+		}
+		console.log('SchemaAnalyzer2', schema, JSON.stringify(schema));
 
 		// Handle object types
 		if (schema['type'] === 'object' && schema['properties']) {
@@ -24,6 +39,10 @@ export class SchemaAnalyzer {
 			// Check for image-specific patterns
 			if (this.hasImageProperties(props)) {
 				return { schemaType: 'image', JSONSchema: schema };
+			}
+
+			if (this.hasEnumProperties(props)) {
+				return { schemaType: 'enum', JSONSchema: schema };
 			}
 
 			// Check for video-specific patterns
@@ -53,23 +72,23 @@ export class SchemaAnalyzer {
 		// Handle primitive types
 		if (schema['type'] === 'string') {
 			// Check for format hints
-			if (
-				schema['format'] === 'uri' &&
-				this.isMediaUrl(schema['pattern'] || '')
-			) {
-				if (this.isImageUrl(schema['pattern'] || ''))
-					return { schemaType: 'image' };
-				if (this.isVideoUrl(schema['pattern'] || ''))
-					return { schemaType: 'video' };
-				if (this.isAudioUrl(schema['pattern'] || ''))
-					return { schemaType: 'audio' };
-			}
+			// if (
+			// 	schema['format'] === 'uri' &&
+			// 	this.isMediaUrl(schema['pattern'] || '')
+			// ) {
+			// 	if (this.isImageUrl(schema['pattern'] || ''))
+			// 		return { schemaType: 'image' };
+			// 	if (this.isVideoUrl(schema['pattern'] || ''))
+			// 		return { schemaType: 'video' };
+			// 	if (this.isAudioUrl(schema['pattern'] || ''))
+			// 		return { schemaType: 'audio' };
+			// }
 			return { schemaType: 'text', JSONSchema: schema };
 		}
 
 		if (
 			schema['type'] === 'number' ||
-			schema['type'] === 'integer' ||
+			// schema['type'] === 'integer' ||
 			schema['type'] === 'boolean'
 		) {
 			return { schemaType: 'json', JSONSchema: schema };
@@ -81,8 +100,9 @@ export class SchemaAnalyzer {
 
 	static FeIOSchemaToBeIOSchema(
 		schemaType: MainInputOutputTypes,
-		customSchema?: Record<string, unknown>,
-	): Record<string, unknown> {
+		customSchema?: OutputSchema,
+	): OutputSchema | null {
+		if (schemaType === 'none') return null;
 		// If custom schema is provided, use it
 		if (customSchema) {
 			return customSchema;
@@ -213,16 +233,15 @@ export class SchemaAnalyzer {
 					additionalProperties: true,
 				};
 
-			case 'none':
 			default:
-				return {
-					type: 'null',
-					description: 'No specific schema defined',
-				};
+				return null;
 		}
 	}
 
-	private static hasImageProperties(props: Record<string, any>): boolean {
+	private static hasImageProperties(
+		props: OutputSchemaObject['properties'],
+	): boolean {
+		if (!props) return false;
 		const imageKeys = [
 			'image',
 			'img',
@@ -248,7 +267,15 @@ export class SchemaAnalyzer {
 		);
 	}
 
-	private static hasVideoProperties(props: Record<string, any>): boolean {
+	private static hasEnumProperties(props: Props): boolean {
+		if (!props) return false;
+
+		return 'enum' in props && props.enum && Array.isArray(props.enum);
+	}
+
+	private static hasVideoProperties(props: Props): boolean {
+		if (!props) return false;
+
 		const videoKeys = ['video', 'movie', 'clip', 'stream'];
 		const keys = Object.keys(props).map((k) => k.toLowerCase());
 		return (
@@ -259,7 +286,9 @@ export class SchemaAnalyzer {
 		);
 	}
 
-	private static hasAudioProperties(props: Record<string, any>): boolean {
+	private static hasAudioProperties(props: Props): boolean {
+		if (!props) return false;
+
 		const audioKeys = ['audio', 'sound', 'music', 'voice', 'speech'];
 		const keys = Object.keys(props).map((k) => k.toLowerCase());
 		return (
@@ -270,11 +299,13 @@ export class SchemaAnalyzer {
 		);
 	}
 
-	private static hasImageTextProperties(props: Record<string, any>): boolean {
+	private static hasImageTextProperties(props: Props): boolean {
 		return this.hasImageProperties(props) && this.hasTextProperties(props);
 	}
 
-	private static hasTextProperties(props: Record<string, any>): boolean {
+	private static hasTextProperties(props: Props): boolean {
+		if (!props) return false;
+
 		const textKeys = [
 			'text',
 			'content',
@@ -291,23 +322,21 @@ export class SchemaAnalyzer {
 		);
 	}
 
-	private static hasMediaFormat(
-		props: Record<string, any>,
-		formats: string[],
-	): boolean {
-		return Object.values(props).some((prop) => {
-			if (
-				prop?.['format'] &&
-				formats.includes(prop['format'].toLowerCase())
-			)
-				return true;
-			if (
-				prop?.['pattern'] &&
-				formats.some((fmt) => prop['pattern'].includes(fmt))
-			)
-				return true;
-			return false;
-		});
+	private static hasMediaFormat(props: Props, formats: string[]): boolean {
+		return true;
+		// return Object.values(props).some((prop) => {
+		// 	if (
+		// 		prop?.['format'] &&
+		// 		formats.includes(prop['format'].toLowerCase())
+		// 	)
+		// 		return true;
+		// 	if (
+		// 		prop?.['pattern'] &&
+		// 		formats.some((fmt) => prop['pattern'].includes(fmt))
+		// 	)
+		// 		return true;
+		// 	return false;
+		// });
 	}
 
 	private static isMediaUrl(pattern: string): boolean {

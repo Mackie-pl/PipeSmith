@@ -11,6 +11,7 @@ import { LLMHandlerConfig } from "../../types/handler.config";
 
 import { prisma } from "@be/db/db";
 import { stepsSnapshotParser } from "../experiments/execution/helpers/parsers/steps-snapshot.parser";
+import { OutputSchema } from "@be/types/output-schema";
 
 // Type definition outside the class
 type VersionType = "major" | "minor" | "patch";
@@ -240,32 +241,38 @@ export class PipelinesService {
 			},
 		});
 
-		const stepRefined = steps.map((step) => {
-			return {
-				...step,
-				layout: Value.Check(PipelinesModel.Layout, step.layout)
-					? step.layout
-					: null,
-			};
-		});
-
-		const data = stepRefined.map((step) => {
-			if (step.handlerType === HandlerType.LLM) {
+		const data = steps
+			.map((step) => {
 				return {
 					...step,
-					handlerConfig: Value.Check(
-						LLMHandlerConfig,
-						step.handlerConfig,
-					)
-						? step.handlerConfig
+					layout: Value.Check(PipelinesModel.Layout, step.layout)
+						? step.layout
+						: null,
+					outputSchema: Value.Check(OutputSchema, step.outputSchema)
+						? step.outputSchema
+						: null,
+					inputSchema: Value.Check(OutputSchema, step.inputSchema)
+						? step.inputSchema
 						: null,
 				};
-			}
-			return {
-				...step,
-				handlerConfig: null,
-			};
-		});
+			})
+			.map((step) => {
+				if (step.handlerType === HandlerType.LLM) {
+					return {
+						...step,
+						handlerConfig: Value.Check(
+							LLMHandlerConfig,
+							step.handlerConfig,
+						)
+							? step.handlerConfig
+							: null,
+					};
+				}
+				return {
+					...step,
+					handlerConfig: null,
+				};
+			});
 
 		return {
 			data,

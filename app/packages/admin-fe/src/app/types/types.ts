@@ -3,8 +3,10 @@ export type MainInputOutputTypes =
 	| 'text'
 	| 'video'
 	| 'audio'
+	| 'enum'
 	| 'image-text'
 	| 'json'
+	| 'json-multi-slot'
 	| 'none';
 
 export class BeError extends Error {

@@ -8,6 +8,8 @@ import {
 import { HandlerRegistry } from "../handlers";
 import { DependencyResolver } from "./dependency-resolver";
 import * as Updater from "./step-status-updater";
+import { Value } from "@sinclair/typebox/value";
+import { OutputSchema } from "@be/types/output-schema";
 
 /**
  * Execute a single RunStep
@@ -124,8 +126,8 @@ export async function executeRunStep(
 /**
  * Get RunStep with model + modelVariant + provider
  */
-export function getRunStepFromDb(runStepId: number) {
-	return prisma.runStep.findUnique({
+export async function getRunStepFromDb(runStepId: number) {
+	const result = await prisma.runStep.findUnique({
 		where: { id: runStepId },
 		include: {
 			step: {
@@ -145,6 +147,23 @@ export function getRunStepFromDb(runStepId: number) {
 			},
 		},
 	});
+
+	// const s = result.step;
+
+	if (!result) return null;
+
+	return {
+		...result,
+		step: {
+			...result.step,
+			inputSchema: Value.Check(OutputSchema, result.step.inputSchema)
+				? result.step.inputSchema
+				: null,
+			outputSchema: Value.Check(OutputSchema, result.step.outputSchema)
+				? result.step.outputSchema
+				: null,
+		},
+	};
 }
 
 export async function getModel(

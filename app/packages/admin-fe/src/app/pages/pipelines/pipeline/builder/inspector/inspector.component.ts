@@ -20,7 +20,10 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { InputNode } from '../rete/custom-models/nodes/input-node';
 import { OutputNode } from '../rete/custom-models/nodes/output-node';
 import { NzCascaderModule, NzCascaderOption } from 'ng-zorro-antd/cascader';
-import { ScenariosService } from '@admin/pages/scenarios/scenarios.service';
+import {
+	ScenariosService,
+	ScenarioWithExamples,
+} from '@admin/pages/scenarios/scenarios.service';
 import { timeout, truncate } from '@admin/shared/utils/helpers';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { DataNode } from '../rete/custom-models/nodes/data-node';
@@ -30,14 +33,10 @@ import { HandlerType } from '../rete/types';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzFormModule } from 'ng-zorro-antd/form';
-import { PromptTemplateDirective } from '../../../../../shared/validators/prompt-template.directive';
-import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
-import { NzIconModule } from 'ng-zorro-antd/icon';
-import { NzCollapseModule } from 'ng-zorro-antd/collapse';
-import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
-import { NzSliderModule } from 'ng-zorro-antd/slider';
-import { NzSwitchModule } from 'ng-zorro-antd/switch';
-import { NzBadgeModule } from 'ng-zorro-antd/badge';
+import { Llm } from './sections/llm/llm';
+import { TagsMultiStringInput } from '@admin/shared/components/tags-multi-string-input/tags-multi-string-input';
+import { isEnum, isObject } from '@admin/pages/scenarios/output-schema.type';
+import { ioTypeOptions } from './constants';
 
 @Component({
 	selector: 'app-inspector',
@@ -49,14 +48,8 @@ import { NzBadgeModule } from 'ng-zorro-antd/badge';
 		NzInputModule,
 		NzAlertModule,
 		NzFormModule,
-		PromptTemplateDirective,
-		NzTooltipModule,
-		NzIconModule,
-		NzCollapseModule,
-		NzInputNumberModule,
-		NzSliderModule,
-		NzSwitchModule,
-		NzBadgeModule,
+		TagsMultiStringInput,
+		Llm,
 	],
 	templateUrl: './inspector.component.html',
 	styleUrl: './inspector.component.scss',
@@ -67,20 +60,7 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 	scenarioService = inject(ScenariosService);
 	message = inject(NzMessageService);
 
-	stopOptions = [
-		{
-			label: 'new line',
-			value: '\n',
-		},
-		{
-			label: 'space',
-			value: ' ',
-		},
-		{
-			label: 'tab',
-			value: '\t',
-		},
-	];
+	ioTypeOptions = ioTypeOptions;
 
 	node = input.required<
 		InputNode | OutputNode | DataNode | undefined | null
@@ -91,6 +71,7 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 	update = output();
 	loaded = output<string | null>();
 	unloaded = output();
+	getSchemaFromSlot = output<'input' | 'output'>();
 
 	scenarioResource = resource({
 		params: () => ({
@@ -102,7 +83,7 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 		},
 	});
 
-	lastUpdate = signal<number>(Date.now());
+	// lastUpdate = signal<number>(Date.now());
 
 	inputCascader = viewChild('inputCascader', {
 		read: ElementRef,
@@ -115,81 +96,38 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 	});
 	inputFromScenario = signal<boolean>(false);
 	outputFromScenario = signal<boolean>(false);
-	inputFromScenarioOptions: Signal<NzCascaderOption[]> = computed(() => {
-		console.log('AAA', this.scenarioResource.value());
-		return (
-			this.scenarioResource.value()?.map((scenario) => {
-				return {
-					value: scenario.id,
-					label: truncate(scenario.name),
-					children: scenario.examples.map((example) => {
-						return {
-							value: example.id,
-							label: example.getPreview(20),
+
+	ioFromScenarioOptions: Signal<NzCascaderOption[]> = computed(
+		() =>
+			this.scenarioResource
+				.value()
+				?.map((scenario) => {
+					const haveSchema = !!scenario.expectedOutputType;
+					const arrWithSchema = [
+						{
+							value: 'WHOLE',
+							label: "USE THE SCENARIO'S SCHEMA",
 							isLeaf: true,
-						};
-					}),
-				};
-			}) ?? []
-		);
-	});
-
-	modelOptions: Signal<NzCascaderOption[]> = computed(() => {
-		const allModels = this.modelsResponse();
-		if (!allModels) return [];
-		console.log('allModels', allModels);
-		return allModels.reduce((acc, model) => {
-			model.variants.forEach((variant, _, arr) => {
-				const label =
-					arr.length === 1
-						? model.name
-						: `${model.name} (${variant.provider.name})`;
-				const value = {
-					modelId: model.id,
-					variantId: variant.id,
-					modelName: model.name,
-				};
-				acc.push({
-					value,
-					label,
-					isLeaf: true,
-				});
-			});
-			return acc;
-		}, [] as NzCascaderOption[]);
-	});
-
-	outputFromScenarioOptions: Signal<NzCascaderOption[]> = computed(() => {
-		console.log('bbb1', this.scenarioResource.value());
-		const x =
-			this.scenarioResource.value()?.map((scenario) => {
-				const haveSchema = !!scenario.expectedOutputType;
-				return {
-					value: scenario.id,
-					label: truncate(scenario.name),
-					children: [
-						...(haveSchema
-							? [
-									{
-										value: 'WHOLE',
-										label: "USE THE SCENARIO'S SCHEMA",
-										isLeaf: true,
-									},
-								]
-							: []),
-						...scenario.examples.map((example) => {
-							return {
-								value: example.id,
-								label: example.getPreview(20),
-								isLeaf: true,
-							};
-						}),
-					],
-				};
-			}) ?? [];
-		console.log('bbb2', x);
-		return x;
-	});
+						},
+					];
+					return {
+						value: scenario.id,
+						label: truncate(scenario.name),
+						children: [
+							...(haveSchema ? arrWithSchema : []),
+							...scenario.examples.map((example) => {
+								return {
+									value: example.id,
+									label: example.getPreview(20),
+									isLeaf: true,
+								};
+							}),
+						],
+					} as NzCascaderOption;
+				})
+				.map((obj) => ({ ...obj, disabled: !obj.children?.length })) ??
+			[],
+	);
 
 	title = computed(() => {
 		if (this.node()?.id === SPECIAL_NODE_IDS.INPUT) {
@@ -199,22 +137,6 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 			return 'Output';
 		}
 		return this.node()?.label;
-	});
-
-	advancedCount = computed(() => {
-		if (this.lastUpdate() === 2137) return 0;
-		const node = this.node();
-		if (!node || !('handlerConfig' in node)) return 0;
-		let count = Object.keys(node.handlerConfig)
-			.filter((key) => !key.startsWith('_'))
-			.filter(
-				(key) =>
-					node.handlerConfig[
-						key as keyof typeof node.handlerConfig
-					] !== undefined,
-			).length;
-		if (node.handlerType === HandlerType.LLM) count--; // template is not an advanced option
-		return count;
 	});
 
 	isInput = computed(() => this.node()?.id === SPECIAL_NODE_IDS.INPUT);
@@ -231,7 +153,6 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 		});
 	}
 	ngAfterViewInit(): void {
-		console.log('form', this.form());
 		this.form()?.form.markAsDirty();
 	}
 
@@ -239,10 +160,10 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 		this.unloaded.emit();
 	}
 
-	doUpdate() {
-		this.update.emit();
-		this.lastUpdate.set(Date.now());
-	}
+	// doUpdate() {
+	// 	this.update.emit();
+	// 	// this.lastUpdate.set(Date.now());
+	// }
 
 	async getInputFromScenario() {
 		this.inputFromScenario.set(true);
@@ -256,8 +177,51 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 		this.outputCascader()?.nativeElement.click();
 	}
 
-	async getInputFromSlot() {
-		// TODO
+	async getFromSlot(type: 'input' | 'output') {
+		this.getSchemaFromSlot.emit(type);
+	}
+
+	onInputSchemaTypeChange() {
+		const node = this.node();
+		if (!node) return;
+		const type = node.inputSchemaType;
+		if (!type) return;
+		if (type === 'enum') {
+			if (!node.inputSchema) {
+				node.inputSchema = {
+					type: 'string',
+					enum: [],
+				};
+			}
+		}
+	}
+
+	private onUseScenarioSchema(
+		scenario: ScenarioWithExamples,
+		type: 'input' | 'output',
+	) {
+		if (!scenario) return;
+		const node = this.node();
+		if (!node) return;
+		const schema = scenario.expectedOutputType;
+		if (!schema) return;
+		const typeKey =
+			type === 'input' ? 'inputSchemaType' : 'outputSchemaType';
+		const objKey = type === 'input' ? 'inputSchema' : 'outputSchema';
+
+		switch (schema) {
+			case 'STRING':
+				node[typeKey] = 'text';
+				break;
+			case 'JSON':
+				node[typeKey] = 'json';
+				break;
+			case 'ENUM':
+				node[typeKey] = 'enum';
+				if (scenario.expectedOutputSchema)
+					node[objKey] = scenario.expectedOutputSchema;
+				break;
+		}
 	}
 
 	onInputFromScenarioChange(
@@ -275,12 +239,13 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 		const example = fullObject?.examples.find(
 			(example) => example.id === value[1].value,
 		);
-		console.log('example', example);
-		if (!example) return;
-		console.log('example2', example);
-		const inputData = example.inputData;
+		if (!example && fullObject) {
+			this.onUseScenarioSchema(fullObject, type);
+			return;
+		}
+		const inputData = example?.inputData;
 		let text = '';
-		let files = example.files;
+		let files = example?.files || [];
 		let JSONSchema: any = null;
 		if (typeof inputData === 'string') {
 			text = inputData;
@@ -311,7 +276,6 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 			}
 			return false;
 		});
-		console.log('allFilesAreImages', allFilesAreImages);
 
 		const key = type === 'input' ? 'inputSchemaType' : 'outputSchemaType';
 		if (allFilesAreImages && text && !JSONSchema) node[key] = 'image-text';
@@ -337,24 +301,6 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 		this.update.emit();
 	}
 
-	compareModel(
-		a: { modelId: number; variantId: number } | null | 'null',
-		b: { modelId: number; variantId: number } | null | 'null',
-	) {
-		if (a === 'null' || a === null) return b === 'null' || b === null;
-		if (b === 'null' || b === null) return false;
-		return a?.modelId === b?.modelId && a?.variantId === b?.variantId;
-	}
-
-	toggleConfig(key: keyof DataNode['handlerConfig'], defaultValue: any) {
-		const node = this.node();
-		if (!node || !('handlerConfig' in node)) return;
-		if (node.handlerConfig[key] !== undefined) {
-			node.handlerConfig[key] = undefined;
-		} else {
-			node.handlerConfig[key] = defaultValue;
-		}
-		console.log('node.handlerConfig', node.handlerConfig);
-		this.doUpdate();
-	}
+	isEnum = isEnum;
+	isObject = isObject;
 }

@@ -15,7 +15,7 @@ import {
 	NzCodeEditorComponent,
 } from 'ng-zorro-antd/code-editor';
 import { NzResizableModule, NzResizeEvent } from 'ng-zorro-antd/resizable';
-import type { OutputSchemaObject } from '@be/modules/examples/model';
+import type { OutputSchemaObject } from '@be/types/output-schema';
 
 @Component({
 	selector: 'app-output-schema-json-code-editor',

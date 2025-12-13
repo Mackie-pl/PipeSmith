@@ -1,9 +1,11 @@
 import { prisma } from "../../db/db";
 import { stepsSnapshotParser } from "./execution/helpers/parsers/steps-snapshot.parser";
-import { CostProfile, HandlerType, ModelVariant } from "@prisma/index";
+import { CostProfile, HandlerType, Model, ModelVariant } from "@prisma/index";
 import { LLMHandlerConfig } from "@be/types/handler.config";
 import { Value } from "@sinclair/typebox/value";
 import { MyError } from "@be/error-handling";
+import { isEnum } from "@be/types/output-schema";
+import { encoding_for_model } from "tiktoken";
 
 export async function getRunCostEstimateForBatch(
 	pipelineVersionId: number,
@@ -48,7 +50,8 @@ export async function getRunCostEstimateForBatch(
 
 	const modelsMap = new Map<
 		number,
-		(ModelVariant & { costProfile: CostProfile | null }) | null
+		| (ModelVariant & { costProfile: CostProfile | null; model: Model })
+		| null
 	>();
 	for (const step of stepsSnapshot.steps) {
 		if (step.handlerType === HandlerType.LLM) {
@@ -64,6 +67,7 @@ export async function getRunCostEstimateForBatch(
 					},
 					include: {
 						costProfile: true,
+						model: true,
 					},
 				});
 				modelsMap.set(modelVariantId, modelVariant);
@@ -95,12 +99,23 @@ export async function getRunCostEstimateForBatch(
 			// later, we'd need to calc input tokens from each input slot inside prompt
 			// TODO
 
-			const completionTokensMin = 0;
-			const completionTokensMax = Math.max(
-				config.maxTokens ?? modelVariant.maxModelLen,
-				0,
-			);
+			let completionTokensMin = 0;
+			let completionTokensMax = 0;
 
+			if (isEnum(step.outputSchema)) {
+				const enc = encoding_for_model("gpt-4o");
+				const tokensLenArr = step.outputSchema.enum
+					.map((str) => enc.encode(str).length)
+					.sort((a, b) => a - b);
+				completionTokensMin = tokensLenArr[0];
+				completionTokensMax = tokensLenArr[tokensLenArr.length - 1];
+			} else {
+				completionTokensMin = 0;
+				completionTokensMax = Math.max(
+					config.maxTokens ?? modelVariant.maxModelLen,
+					0,
+				);
+			}
 			const completionCost = modelVariant.costProfile?.completion ?? 0n; // nano $ per 1 token
 
 			minPerStep += completionCost * BigInt(completionTokensMin);

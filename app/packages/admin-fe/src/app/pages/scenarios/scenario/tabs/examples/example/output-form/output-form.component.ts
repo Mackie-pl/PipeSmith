@@ -16,10 +16,7 @@ import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import type { JsonObject, JsonValue } from '@prisma/runtime/library';
 import { Field, schemaFieldTypes } from '../../../../../output-schema.type';
 import { ControlContainer, NgForm } from '@angular/forms';
-import type {
-	OutputSchema,
-	OutputSchemaObject,
-} from '@be/modules/examples/model';
+import type { OutputSchema, OutputSchemaObject } from '@be/types/output-schema';
 interface fieldWithValue extends Field {
 	value: JsonValue | undefined;
 	nestedObj?: JsonObject;

@@ -93,6 +93,7 @@ The application should now be accessible at `http://localhost:4200`.
 
 - For this moment, as certs are self-signed, you might need to go to https://pipesmith.localhost:3000/ and manually accept unsafe cert for the first time.
 - Make to use common lib folder for all workspaces in monorepo. If node_modules get created in individual packages folder, Elysia/Eden might complain - you'll need to remove those node_modules from packages dir.
+- Install packages using bun install, to install them on container - use scripts\bun-reinstall.sh
 
 ## 🤝 Contributing
 

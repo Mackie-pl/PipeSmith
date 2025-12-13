@@ -9,6 +9,7 @@ import { exampleInputCharsCount } from "@db/helpers/example-chars-count";
 import { Prisma } from "../../../generated/prisma_client";
 import { Value } from "@sinclair/typebox/value";
 import { clearAndValidateEnumValues, getOnlyEnumValues } from "./helpers/enum";
+import { OutputSchema } from "@be/types/output-schema";
 
 export const getItems = async (
 	scenarioId?: number,
@@ -104,7 +105,7 @@ export const importExamples = async (
 	}
 
 	const expectedOutputSchema = Value.Check(
-		ExamplesModel.OutputSchema,
+		OutputSchema,
 		scenario.expectedOutputSchema,
 	)
 		? scenario.expectedOutputSchema
@@ -189,9 +190,9 @@ export const importExamples = async (
 					expectedOutput = "";
 					break;
 			}
-			outputMappings.forEach((m) => {
-				expectedOutput = row[m.order];
-			});
+			// outputMappings.forEach((m) => {
+			// 	expectedOutput = row[m.order];
+			// });
 
 			return {
 				inputData: {
@@ -209,11 +210,11 @@ export const importExamples = async (
 		throw new Error("No valid data found in CSV file");
 	}
 
-	void processUpdateOfInputData(Number(scenarioId));
-
 	const createdItems = await prisma.example.createMany({
 		data: items,
 	});
+
+	void processUpdateOfInputData(Number(scenarioId));
 
 	return {
 		items: createdItems,
@@ -282,6 +283,18 @@ export const deleteItem = async (id: number) => {
 
 	return {
 		item,
+	};
+};
+
+export const deleteAllItems = async (scenarioId: number) => {
+	const items = await prisma.example.deleteMany({
+		where: {
+			scenarioId,
+		},
+	});
+
+	return {
+		items,
 	};
 };
 

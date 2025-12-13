@@ -37,7 +37,7 @@
 		</div>
 	}
 
-	@if (field.type === "enum") {
+	@if (field.enum) {
 		<div class="enum-options">
 			<label>Options:</label>
 			@for (option of field.enum || []; track $index; let i = $index) {

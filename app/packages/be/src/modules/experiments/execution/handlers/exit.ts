@@ -67,7 +67,7 @@ export class ExitHandler extends BaseHandler {
 
 			// Validate against scenario's expected output if enabled
 			if (validateAgainstScenario && input.example.expectedOutput) {
-				const expectedOutput = input.example.expectedOutput;
+				const expectedOutput: unknown = input.example.expectedOutput;
 
 				// Basic validation - compare structure and types
 				const comparisonResult = this.compareWithExpected(
@@ -77,9 +77,9 @@ export class ExitHandler extends BaseHandler {
 				if (!comparisonResult.valid) {
 					// Log validation errors but don't fail the step
 					// AAAAA errors are empty, so nothing is pushed!!!
-					validationResult.errors = validationResult.errors || [];
-					validationResult.errors?.push(
-						...(comparisonResult.errors || []),
+					validationResult.errors = validationResult.errors ?? [];
+					validationResult.errors.push(
+						...(comparisonResult.errors ?? []),
 					);
 					validationResult.valid = false;
 					// if (comparisonResult.errorDiff) {
@@ -169,7 +169,7 @@ export class ExitHandler extends BaseHandler {
 	private compareWithExpected(
 		actual: any,
 		expected: any,
-		fieldPath: string = "output",
+		fieldPath = "output",
 	): { valid: boolean; errors?: ValidateError[] } {
 		const errors: ValidateError[] = [];
 

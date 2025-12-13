@@ -18,6 +18,29 @@
 		>
 			Add new example manually
 		</button>
+		<button
+			nz-button
+			nzSize="large"
+			nz-dropdown
+			[nzDropdownMenu]="menu"
+			nzPlacement="bottomRight"
+		>
+			<nz-icon nzType="more" nzTheme="outline" />
+		</button>
+		<nz-dropdown-menu #menu="nzDropdownMenu">
+			<ul nz-menu>
+				<li
+					nz-menu-item
+					nzDanger
+					nz-popconfirm
+					nzPopconfirmTitle="Are you sure you want to delete all examples?"
+					nzPopconfirmShowArrow="false"
+					(nzOnConfirm)="deleteAllExamples()"
+				>
+					Delete all examples
+				</li>
+			</ul>
+		</nz-dropdown-menu>
 	</div>
 
 	<nz-list nzAlign="center" nzBordered [nzLoading]="loading()">

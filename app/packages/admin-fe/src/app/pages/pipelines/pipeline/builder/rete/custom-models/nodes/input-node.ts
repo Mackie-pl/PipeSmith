@@ -15,8 +15,8 @@ export class InputNode extends BaseNode {
 	// inputSchema?: Record<string, unknown>;
 	// socket: CustomSocket;
 	constructor(dbData?: typeof StepPlain.static) {
-		const socket = new CustomSocket('socket');
-		super(HandlerType.ENTRY, 'Input', dbData, undefined, socket);
+		const socket = new CustomSocket('default');
+		super(HandlerType.ENTRY, 'Input', dbData);
 		// this.socket = socket;
 		// setTimeout(() => {
 		// 	socket.defined = true;
@@ -26,24 +26,24 @@ export class InputNode extends BaseNode {
 		//   "value",
 		//   new ClassicPreset.InputControl("number", { initial: seconds })
 		// );
-		this.addOutput('schema', new ClassicPreset.Output(socket));
+		this.addOutput('default', new ClassicPreset.Output(socket));
 	}
 
-	override execute(input: 'defined', forward: (output: 'schema') => void) {
+	override execute(input: 'defined', forward: (output: 'default') => void) {
 		// const value = this.controls.value.value;
 		setTimeout(
 			() => {
-				forward('schema');
+				forward('default');
 			},
 			//   value ? value * 1000 : 1000
 		);
 	}
 
 	data(): {
-		schema: NodeData;
+		default: NodeData;
 	} {
 		return {
-			schema: {
+			default: {
 				type: this._outputSchemaType,
 				schema: this._outputSchema,
 				entryNodeConnected: true,

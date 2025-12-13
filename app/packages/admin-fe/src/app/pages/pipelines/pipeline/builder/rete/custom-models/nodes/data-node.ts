@@ -20,6 +20,8 @@ export class DataNode extends BaseNode {
 		| 'null' = 'null';
 	// promptTemplate?: string;
 	handlerConfig: HandlerConfig = {};
+	inputKeys: string[] = [];
+	outputKeys: string[] = [];
 	constructor(
 		name: string,
 		handlerType: HandlerType,
@@ -31,20 +33,92 @@ export class DataNode extends BaseNode {
 			providerName: string;
 		},
 	) {
-		const inputSocket = new CustomSocket('socket');
-		const outputSocket = new CustomSocket('socket');
+		// TODO changing socket types later could help user by restricting connection types
+		// const inputSocket = new CustomSocket('socket');
+		// const outputSocket = new CustomSocket('socket');
 
-		super(handlerType, name, dbData, inputSocket, outputSocket);
-		// this.addInput("exec", new ClassicPreset.Input(socket, "Exec", true));
-		// this.addControl(
-		//   "value",
-		//   new ClassicPreset.InputControl("number", { initial: seconds })
-		// );
-		this.addOutput('schema', new ClassicPreset.Output(outputSocket));
-		this.addInput('schema', new ClassicPreset.Input(inputSocket));
+		super(handlerType, name, dbData);
+
+		this.updateInputOutputNodes();
+
+		// const outputSockets: Record<string, CustomSocket> = {};
+		// if (
+		// 	this.outputSchemaType === 'json-multi-slot' &&
+		// 	this.outputSchema &&
+		// 	'properties' in this.outputSchema &&
+		// 	this.outputSchema.properties
+		// ) {
+		// 	Object.entries(this.outputSchema.properties).forEach(([key]) => {
+		// 		const socket = new CustomSocket('socket');
+		// 		outputSockets[key] = socket;
+		// 		this.addOutput(key, new ClassicPreset.Output(socket));
+		// 	});
+		// } else
+		// 	this.addOutput(
+		// 		'default',
+		// 		new ClassicPreset.Output(new CustomSocket('socket')),
+		// 	);
+
+		// const inputSockets: Record<string, CustomSocket> = {};
+		// if (
+		// 	this.inputSchemaType === 'json-multi-slot' &&
+		// 	this.inputSchema &&
+		// 	'properties' in this.inputSchema &&
+		// 	this.inputSchema.properties
+		// ) {
+		// 	Object.entries(this.inputSchema.properties).forEach(([key]) => {
+		// 		const socket = new CustomSocket('socket');
+		// 		inputSockets[key] = socket;
+		// 		this.addInput(key, new ClassicPreset.Input(socket));
+		// 	});
+		// } else
+		// 	this.addInput(
+		// 		'default',
+		// 		new ClassicPreset.Input(new CustomSocket('socket')),
+		// 	);
+		// this.addInput('schema', new ClassicPreset.Input( new CustomSocket('socket')));
+
 		this.model = modelData || 'null';
 
 		this.handlerConfig = { ...(dbData?.handlerConfig || {}) };
+	}
+
+	// based on schema & type, update input/output nodes if something changes
+	// i/o keys should be default or JSON key
+	updateInputOutputNodes() {
+		this.updateSelectedSideNodes('input');
+		this.updateSelectedSideNodes('output');
+	}
+
+	private updateSelectedSideNodes(side: 'input' | 'output') {
+		const schemaType =
+			side === 'input' ? this.inputSchemaType : this.outputSchemaType;
+		const schema = side === 'input' ? this.inputSchema : this.outputSchema;
+		const keysNeeded =
+			schemaType === 'json-multi-slot' &&
+			schema &&
+			'properties' in schema &&
+			schema.properties
+				? Object.keys(schema.properties)
+				: ['default'];
+
+		const keysToAdd = keysNeeded.filter(
+			(key) => !this[`${side}Keys`].includes(key),
+		);
+		keysToAdd.forEach((key) => {
+			const socket = new CustomSocket('socket');
+			const isInput = side === 'input';
+			if (isInput) this.addInput(key, new ClassicPreset.Input(socket));
+			else this.addOutput(key, new ClassicPreset.Output(socket));
+		});
+		const keysToRemove = this[`${side}Keys`].filter(
+			(key) => !keysNeeded.includes(key),
+		);
+		keysToRemove.forEach((key) => {
+			const methodName =
+				side === 'input' ? 'removeInput' : 'removeOutput';
+			this[methodName](key);
+		});
 	}
 
 	override execute(
@@ -60,17 +134,17 @@ export class DataNode extends BaseNode {
 		);
 	}
 
-	data(inputs: { schema?: NodeData | NodeData[] }): {
-		schema: NodeData;
+	data(inputs: { default?: NodeData | NodeData[] }): {
+		default: NodeData;
 	} {
-		const schemaData = Array.isArray(inputs.schema)
-			? inputs.schema[0]
-			: inputs.schema;
-		this.dependsOn = Array.isArray(inputs.schema)
-			? inputs.schema.map((s) => s.dbId).filter(notEmpty)
-			: [inputs.schema?.dbId].filter(notEmpty);
+		const schemaData = Array.isArray(inputs.default)
+			? inputs.default[0]
+			: inputs.default;
+		this.dependsOn = Array.isArray(inputs.default)
+			? inputs.default.map((s) => s.dbId).filter(notEmpty)
+			: [inputs.default?.dbId].filter(notEmpty);
 		return {
-			schema: {
+			default: {
 				type: this._outputSchemaType,
 				schema: this._outputSchema,
 				entryNodeConnected: schemaData?.entryNodeConnected || false,
@@ -109,7 +183,7 @@ export class DataNode extends BaseNode {
 			});
 		}
 
-		super.updateEditedState(updatedProps);
+		return super.updateEditedState(updatedProps);
 	}
 }
 

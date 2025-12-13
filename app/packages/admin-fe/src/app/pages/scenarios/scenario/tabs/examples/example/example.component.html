@@ -186,6 +186,9 @@
 					>
 						<label nz-radio-button nzValue="JSON">JSON</label>
 						<label nz-radio-button nzValue="STRING">Text</label>
+						<label nz-radio-button nzValue="ENUM"
+							>Value from list</label
+						>
 					</nz-radio-group>
 				</nz-form-control>
 			</nz-form-item>
@@ -209,17 +212,20 @@
 						</nz-radio-group>
 					</nz-form-control>
 				</nz-form-item>
-				@if (jsonSchemaEntryMode() === "FORM") {
-					<app-output-form
-						[outputSchema]="expectedOutputSchema()"
-						[(outputJSON)]="expectedOutput"
-					></app-output-form>
-				} @else if (jsonSchemaEntryMode() === "JSON") {
-					<app-output-json-code-editor
-						[outputSchema]="expectedOutputSchema()"
-						[(outputJSON)]="expectedOutput"
-						(valid)="validJSONCodeEditorOutput.set($event)"
-					></app-output-json-code-editor>
+				@let outputSchema = expectedOutputSchema();
+				@if (isObject(outputSchema)) {
+					@if (jsonSchemaEntryMode() === "FORM") {
+						<app-output-form
+							[outputSchema]="outputSchema"
+							[(outputJSON)]="expectedOutput"
+						></app-output-form>
+					} @else if (jsonSchemaEntryMode() === "JSON") {
+						<app-output-json-code-editor
+							[outputSchema]="outputSchema"
+							[(outputJSON)]="expectedOutput"
+							(valid)="validJSONCodeEditorOutput.set($event)"
+						></app-output-json-code-editor>
+					}
 				}
 			} @else if (expectedOutputType() === "STRING") {
 				<nz-form-item>
@@ -237,26 +243,48 @@
 						></textarea>
 					</nz-form-control>
 				</nz-form-item>
-			}
-			<nz-form-item>
-				<nz-form-label [nzSpan]="5">Remove output</nz-form-label>
-				<nz-form-control
-					[nzSpan]="isSeparatePage() ? 12 : 24"
-					[nzHasFeedback]="true"
-				>
-					<button
-						nz-button
-						nzType="primary"
-						type="button"
-						nzDanger
-						nz-popconfirm
-						nzPopconfirmTitle="Are you sure you want to remove output?"
-						(nzOnConfirm)="defineOutputSchema.set(false)"
+			} @else if (expectedOutputType() === "ENUM") {
+				<nz-form-item>
+					<nz-form-label [nzSpan]="5">Expected output</nz-form-label>
+					<nz-form-control
+						[nzSpan]="isSeparatePage() ? 12 : 24"
+						[nzHasFeedback]="true"
 					>
-						Remove
-					</button>
-				</nz-form-control>
-			</nz-form-item>
+						<nz-select
+							[(ngModel)]="expectedOutputEnumVal"
+							name="enum"
+						>
+							@for (val of getEnumVals(["enum"]); track val) {
+								<nz-option
+									[nzValue]="val"
+									[nzLabel]="val"
+								></nz-option>
+							}
+						</nz-select>
+					</nz-form-control>
+				</nz-form-item>
+			}
+			@if (!scenario()?.expectedOutputType) {
+				<nz-form-item>
+					<nz-form-label [nzSpan]="5">Remove output</nz-form-label>
+					<nz-form-control
+						[nzSpan]="isSeparatePage() ? 12 : 24"
+						[nzHasFeedback]="true"
+					>
+						<button
+							nz-button
+							nzType="primary"
+							type="button"
+							nzDanger
+							nz-popconfirm
+							nzPopconfirmTitle="Are you sure you want to remove output?"
+							(nzOnConfirm)="defineOutputSchema.set(false)"
+						>
+							Remove
+						</button>
+					</nz-form-control>
+				</nz-form-item>
+			}
 		</div>
 	}
 	@if (isSeparatePage()) {

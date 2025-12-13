@@ -45,7 +45,9 @@ export class ScenarioComponent {
 	scenarioResource = resource({
 		params: this.id,
 		loader: async ({ params }) => {
-			const res = await this.service.getScenario(params, [404]);
+			const res = await this.service.getScenarioWithExamples(params, [
+				404,
+			]);
 			console.log(res);
 			return res;
 		},

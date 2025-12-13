@@ -1,7 +1,4 @@
-import type {
-	OutputSchema,
-	OutputSchemaObject,
-} from '@be/modules/examples/model';
+import type { OutputSchema, OutputSchemaObject } from '@be/types/output-schema';
 import { JsonValue } from '@prisma/runtime/library';
 
 export const schemaFieldTypes: OutputSchema['type'][] = [
@@ -10,7 +7,6 @@ export const schemaFieldTypes: OutputSchema['type'][] = [
 	'boolean',
 	'object',
 	'array',
-	'enum',
 ];
 
 export type OutputSchemaType = (typeof schemaFieldTypes)[number];
@@ -48,7 +44,8 @@ export function isOutputSchemaObject(
 		!!schema &&
 		typeof schema === 'object' &&
 		'type' in schema &&
-		schema.type === 'object'
+		schema.type === 'object' &&
+		'properties' in schema
 	);
 }
 
@@ -60,6 +57,27 @@ export function isOutputSchema(schema: unknown): schema is OutputSchema {
 		typeof schema.type === 'string' &&
 		schemaFieldTypes.includes(schema.type as OutputSchema['type'])
 	);
+}
+
+export function isEnum(
+	schema: OutputSchema | undefined | null,
+): schema is { type: 'string'; enum: string[] } {
+	if (!schema) return false;
+	return 'enum' in schema;
+}
+
+export function isString(
+	schema: OutputSchema | undefined | null,
+): schema is { type: 'string'; maxLength?: number } {
+	if (!schema) return false;
+	return schema.type === 'string';
+}
+
+export function isObject(
+	schema: OutputSchema | undefined | null,
+): schema is { type: 'object'; properties: Record<string, OutputSchema> } {
+	if (!schema) return false;
+	return schema.type === 'object';
 }
 
 // export interface OutputSchemaArray extends OutputSchemaBase {
@@ -90,7 +108,7 @@ export interface Field {
 	items?: OutputSchema;
 	value?: JsonValue;
 	schemaObj?: OutputSchemaObject;
-	enum?: string[];
+	enum?: (string | number | boolean | null)[];
 	maxLength?: number;
 	minLength?: number;
 }
