@@ -3,6 +3,8 @@
 {
 	"compileOnSave": false,
 	"compilerOptions": {
+		"baseUrl": ".",
+
 		"paths": {
 			"@be/*": ["../be/src/*"],
 			"@db/*": ["../be/src/db/*"],
@@ -19,9 +21,10 @@
 		"experimentalDecorators": true,
 		"importHelpers": true,
 		"target": "ES2022",
-		"module": "preserve",
+		"module": "esnext",
 		"types": ["bun-types"],
-		"noPropertyAccessFromIndexSignature": false
+		"noPropertyAccessFromIndexSignature": false,
+		"moduleResolution": "bundler"
 	},
 	"angularCompilerOptions": {
 		"enableI18nLegacyMessageIdFormat": false,

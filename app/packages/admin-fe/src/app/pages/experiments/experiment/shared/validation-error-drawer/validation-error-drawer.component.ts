@@ -42,7 +42,7 @@ export class ValidationErrorDrawerComponent {
 	suggestions = computed(() => {
 		const suggestions: suggestion[] = [];
 		const llmSteps = this.nzData.pipelineVersion?.steps?.steps.filter(
-			(step) => step.handlerType === HandlerType['LLM'],
+			(step) => step && step.handlerType === HandlerType['LLM'],
 		);
 		const gotLLMStep = !!llmSteps?.length;
 		console.log('error', this.nzData.error, gotLLMStep);

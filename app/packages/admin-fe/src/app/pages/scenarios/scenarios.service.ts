@@ -82,7 +82,7 @@ export class ScenariosService {
 	}
 
 	updateScenario(
-		id: string,
+		id: string | number,
 		data: typeof ScenarioInputUpdate.static & { id?: number },
 	) {
 		return this.be.scenarios.item({ id }).put(data);
