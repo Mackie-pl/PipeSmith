@@ -5,6 +5,7 @@ import {
 	effect,
 	ElementRef,
 	input,
+	signal,
 	viewChild,
 } from '@angular/core';
 import type Chart from 'chart.js/auto';
@@ -36,7 +37,11 @@ const chartConfig: ChartConfiguration<'bar'> = {
 @Component({
 	selector: 'app-errors',
 	imports: [],
-	template: `<canvas #canvas></canvas>`,
+	template: ` @if (noErrors()) {
+			no errors
+		} @else {
+			<canvas #canvas></canvas>
+		}`,
 	styleUrl: './errors.scss',
 })
 export class Errors {
@@ -45,6 +50,7 @@ export class Errors {
 		read: ElementRef,
 	});
 	chart: Chart | null = null;
+	noErrors = signal(false);
 
 	validationResults = computed(() => {
 		const run = this.run();
@@ -56,7 +62,7 @@ export class Errors {
 		effect(async () => {
 			const run = this.run();
 			console.log('run', run);
-			if (!run?.validationErrorCounts) return;
+			if (!run?.validationErrorCounts) return this.noErrors.set(true);
 			const canvasEl = this.canvas()?.nativeElement;
 			if (!canvasEl) return;
 			const {

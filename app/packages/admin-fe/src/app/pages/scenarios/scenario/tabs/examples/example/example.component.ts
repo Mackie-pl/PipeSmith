@@ -5,6 +5,8 @@ import {
 	inject,
 	computed,
 	effect,
+	viewChild,
+	TemplateRef,
 } from '@angular/core';
 import { AntDesignComponents } from '@admin/shared/ant-design.imports';
 import { FormsModule } from '@angular/forms';
@@ -21,10 +23,16 @@ import {
 } from '@admin/pages/scenarios/output-schema.type';
 import type { $Enums, Asset } from '@prisma/index';
 import type { JsonObject } from '@prisma/runtime/library';
-import { NZ_MODAL_DATA, NzModalRef } from 'ng-zorro-antd/modal';
+import {
+	NZ_MODAL_DATA,
+	NzModalModule,
+	NzModalRef,
+	NzModalService,
+} from 'ng-zorro-antd/modal';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import type { OutputSchema } from '@be/types/output-schema';
+import { TagsMultiStringInput } from '@admin/shared/components/tags-multi-string-input/tags-multi-string-input';
 
 @Component({
 	selector: 'app-example',
@@ -39,6 +47,8 @@ import type { OutputSchema } from '@be/types/output-schema';
 		OutputJsonCodeEditorComponent,
 		RouterModule,
 		NzSelectModule,
+		TagsMultiStringInput,
+		NzModalModule,
 	],
 })
 export class ExampleComponent {
@@ -100,7 +110,10 @@ export class ExampleComponent {
 	private exampleService = inject(ExamplesService);
 	private route = inject(ActivatedRoute);
 	private messages = inject(NzMessageService);
+	private modal = inject(NzModalService);
 	readonly nzModalRef = inject(NzModalRef, { optional: true });
+
+	private editEnumTpl = viewChild<TemplateRef<unknown>>('editEnumTpl');
 
 	constructor() {
 		this.route.params.subscribe(async (params) => {
@@ -286,7 +299,7 @@ export class ExampleComponent {
 		);
 	}
 
-	getEnumVals(path: string[]): string[] {
+	getEnumVals(path: string[] = []): string[] {
 		const schema = this.scenario()?.expectedOutputSchema;
 		if (isEnum(schema)) return schema.enum;
 		if (!isOutputSchemaObject(schema)) return [];
@@ -308,5 +321,37 @@ export class ExampleComponent {
 		window.open(url, '_blank', 'width=600,height=600');
 	}
 
+	openEnumValuesModal() {
+		const scenario = this.scenario();
+		if (!scenario) return;
+		if (!isEnum(scenario.expectedOutputSchema)) {
+			scenario.expectedOutputSchema = {
+				type: 'string',
+				enum: [],
+			};
+		}
+		this.modal.create({
+			nzTitle: 'Edit enum values',
+			nzContent: this.editEnumTpl(),
+			nzOnOk: () => this.onUpdateEnums(),
+			nzMaskClosable: true,
+			nzClosable: true,
+		});
+	}
+
+	onUpdateEnums() {
+		const scenario = this.scenario();
+		if (!scenario) return;
+		this.scenarioService.updateScenario(scenario.id, scenario);
+		// check if example is using enum and if current expectedOutputEnumVal is still valid
+		if (
+			this.expectedOutputType() === 'ENUM' &&
+			!this.getEnumVals().includes(this.expectedOutputEnumVal() || '')
+		) {
+			this.expectedOutputEnumVal.set(null);
+		}
+	}
+
 	isObject = isObject;
+	isEnum = isEnum;
 }

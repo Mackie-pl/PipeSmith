@@ -244,23 +244,53 @@
 					</nz-form-control>
 				</nz-form-item>
 			} @else if (expectedOutputType() === "ENUM") {
+				@if (!getEnumVals().length) {
+					<nz-form-item>
+						<nz-form-label
+							class="hidden"
+							[nzSpan]="5"
+						></nz-form-label>
+						<nz-form-control [nzSpan]="isSeparatePage() ? 12 : 24">
+							<button
+								nz-button
+								nzType="primary"
+								type="button"
+								(click)="openEnumValuesModal()"
+							>
+								Define values
+							</button>
+						</nz-form-control>
+					</nz-form-item>
+				}
 				<nz-form-item>
 					<nz-form-label [nzSpan]="5">Expected output</nz-form-label>
 					<nz-form-control
 						[nzSpan]="isSeparatePage() ? 12 : 24"
 						[nzHasFeedback]="true"
+						class="flex"
 					>
 						<nz-select
+							[nzDisabled]="!getEnumVals().length"
 							[(ngModel)]="expectedOutputEnumVal"
 							name="enum"
 						>
-							@for (val of getEnumVals(["enum"]); track val) {
+							@for (val of getEnumVals(); track val) {
 								<nz-option
 									[nzValue]="val"
 									[nzLabel]="val"
 								></nz-option>
 							}
 						</nz-select>
+						@if (getEnumVals().length) {
+							<button
+								nz-button
+								nzType="primary"
+								type="button"
+								(click)="openEnumValuesModal()"
+							>
+								Edit values
+							</button>
+						}
 					</nz-form-control>
 				</nz-form-item>
 			}
@@ -304,3 +334,14 @@
 		</nz-form-item>
 	}
 </form>
+
+<ng-template #editEnumTpl>
+	<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
+		@let enumObj = scenario()?.expectedOutputSchema;
+		@if (isEnum(enumObj)) {
+			<app-tags-multi-string-input
+				[(tags)]="enumObj.enum"
+			></app-tags-multi-string-input>
+		}
+	</nz-form-control>
+</ng-template>
