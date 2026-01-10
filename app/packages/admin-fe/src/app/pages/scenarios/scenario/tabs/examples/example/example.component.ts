@@ -11,7 +11,7 @@ import {
 import { AntDesignComponents } from '@admin/shared/ant-design.imports';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { ExamplesService } from '../examples.service';
+import { ExamplesConnector } from '../examples.connector';
 import { RadioGroupPrefDirective } from '@admin/shared/directives';
 import { OutputFormComponent } from './output-form/output-form.component';
 import { OutputJsonCodeEditorComponent } from './output-json-code-editor/output-json-code-editor.component';
@@ -55,9 +55,9 @@ export class ExampleComponent {
 	data = inject<{ scenarioId: number }>(NZ_MODAL_DATA, {
 		optional: true,
 	});
-	example = signal<Awaited<ReturnType<ExamplesService['getExample']>> | null>(
-		null,
-	);
+	example = signal<Awaited<
+		ReturnType<ExamplesConnector['getExample']>
+	> | null>(null);
 	defineOutputSchema = signal(false);
 	jsonSchemaEntryMode = signal<'JSON' | 'FORM'>('JSON');
 	readonly TYPE_LS_KEY = 'type';
@@ -73,7 +73,7 @@ export class ExampleComponent {
 	expectedOutputEnumVal = signal<string | null>(null);
 	isSeparatePage = signal(false);
 	validJSONCodeEditorOutput = signal(false);
-	expectedOutputType = signal<$Enums.OutputType | null>(null);
+	expectedOutputType = signal<$Enums.InputOutputType | null>(null);
 	isValidOutput = computed(() => {
 		const expectedOutputType = this.expectedOutputType();
 
@@ -107,7 +107,7 @@ export class ExampleComponent {
 	});
 
 	private scenarioService = inject(ScenariosService);
-	private exampleService = inject(ExamplesService);
+	private exampleService = inject(ExamplesConnector);
 	private route = inject(ActivatedRoute);
 	private messages = inject(NzMessageService);
 	private modal = inject(NzModalService);

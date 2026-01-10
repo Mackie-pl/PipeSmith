@@ -24,3 +24,7 @@ export class BeError extends Error {
 		this.code = code;
 	}
 }
+
+export type ModelSelection =
+	| { modelId: number; variantId: number; modelName: string }
+	| 'null';

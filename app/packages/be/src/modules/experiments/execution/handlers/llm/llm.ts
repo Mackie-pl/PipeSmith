@@ -1,4 +1,4 @@
-import { HandlerType, OutputType } from "@prisma/index";
+import { HandlerType, InputOutputType } from "@prisma/index";
 import { BaseHandler } from "../base";
 import {
 	HandlerInput,
@@ -55,7 +55,7 @@ export class LLMHandler extends BaseHandler {
 			} = config;
 
 			let outputSchema: OutputSchema | undefined = undefined;
-			let outputSchemaType: OutputType | undefined = undefined;
+			let outputSchemaType: InputOutputType | undefined = undefined;
 			if (
 				schemaType === "node-output-schema" &&
 				input.step.outputSchema &&

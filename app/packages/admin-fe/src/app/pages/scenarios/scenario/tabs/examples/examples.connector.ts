@@ -8,9 +8,10 @@ import { JsonValue } from '@prisma/runtime/library';
 import { EdenConfigService } from '@admin/shared/eden.config';
 import { inject } from '@angular/core';
 import { ImportConfig } from '../../scenario.types';
+import { ModelSelection } from '@admin/types/types';
 
 @Injectable({ providedIn: 'root' })
-export class ExamplesService {
+export class ExamplesConnector {
 	edenConfig = inject(EdenConfigService);
 
 	be = treaty<EvaluationExamples>(
@@ -22,7 +23,7 @@ export class ExamplesService {
 		scenario: Scenario | number,
 		input: string,
 		urls: string[],
-		expectedOutputType?: $Enums.OutputType | null,
+		expectedOutputType?: $Enums.InputOutputType | null,
 		expectedOutput?: JsonValue | string | null,
 	) {
 		const scenarioId =
@@ -34,6 +35,22 @@ export class ExamplesService {
 			expectedOutputType: expectedOutputType || undefined,
 			expectedOutput,
 		});
+	}
+
+	addNewExampleItems(
+		scenario: Scenario,
+		examples: { input: unknown; expected_output: unknown }[],
+	) {
+		const scenarioId =
+			typeof scenario === 'number' ? scenario : scenario.id;
+		const body = examples.map((ex) => ({
+			scenario: { connect: { id: scenarioId } },
+			inputData: ex.input,
+			fileURLs: [],
+			expectedOutputType: scenario.expectedOutputType || undefined,
+			expectedOutput: ex.expected_output || undefined,
+		}));
+		return this.be.examples.items.post(body);
 	}
 
 	importExamples(
@@ -70,6 +87,14 @@ export class ExamplesService {
 		return response.data.items;
 	}
 
+	getRandomExampleItems(scenario: Scenario | number, count: number) {
+		const scenarioId =
+			typeof scenario === 'number' ? scenario : scenario.id;
+		return this.be.examples.items.random.get({
+			query: { scenarioId, count },
+		});
+	}
+
 	async getExample(id: number) {
 		const example = await this.be.examples.item({ id }).get();
 		const exampleData = example.data?.item;
@@ -91,9 +116,35 @@ export class ExamplesService {
 		return this.be.examples.item({ id: id.toString() }).put(data);
 	}
 
+	generateExamples(
+		scenario: Scenario | number,
+		prompt: string,
+		count: number,
+		modelSelection: ModelSelection,
+	) {
+		if (modelSelection === 'null')
+			throw new Error('Model selection is required');
+		const scenarioId =
+			typeof scenario === 'number' ? scenario : scenario.id;
+		return this.be.examples.generate.post({
+			scenarioId,
+			prompt,
+			count,
+			modelId: modelSelection.modelId,
+			variantId: modelSelection.variantId,
+			modelName: modelSelection.modelName,
+		});
+	}
+
 	deleteAllExamples(scenario: Scenario | number) {
 		const scenarioId =
 			typeof scenario === 'number' ? scenario : scenario.id;
 		return this.be.examples.items({ scenarioId }).delete();
 	}
 }
+
+export type Example = Awaited<
+	ReturnType<ExamplesConnector['getExampleItems']>
+>[number];
+
+export type ExampleWithoutFiles = Omit<Example, 'files'>;

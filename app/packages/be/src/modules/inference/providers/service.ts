@@ -40,6 +40,28 @@ export class ProvidersService {
 		});
 	}
 
+	static async getByVariantId(variantId: number) {
+		const result = await prisma.provider.findFirst({
+			where: {
+				models: {
+					some: {
+						id: variantId,
+					},
+				},
+			},
+			include: {
+				keys: true,
+				models: {
+					include: {
+						costProfile: true,
+					},
+				},
+			},
+		});
+
+		return result;
+	}
+
 	static async addItem(data: typeof ProviderInputCreate.static) {
 		const item = await prisma.provider.create({
 			data,

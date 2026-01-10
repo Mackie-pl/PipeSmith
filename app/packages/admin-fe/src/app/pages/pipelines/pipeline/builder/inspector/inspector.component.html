@@ -181,11 +181,7 @@
 			</nz-form-control>
 		</nz-form-item>
 		@if (nodeValue.handlerType === HandlerType.LLM) {
-			<app-llm
-				[nodeValue]="nodeValue"
-				[modelsResponse]="modelsResponse()"
-				(update)="update.emit()"
-			></app-llm>
+			<app-llm [nodeValue]="nodeValue" (update)="update.emit()"></app-llm>
 		}
 	}
 </form>

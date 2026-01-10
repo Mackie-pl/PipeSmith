@@ -51,6 +51,9 @@ const OutputSchemaArray = <T extends TSchema>(Self: T) =>
 		t.Object({
 			type: t.Literal("array"),
 			items: Self,
+			minItems: t.Optional(t.Number()),
+			maxItems: t.Optional(t.Number()),
+			uniqueItems: t.Optional(t.Boolean()),
 		}),
 	);
 

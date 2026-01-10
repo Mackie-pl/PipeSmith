@@ -45,3 +45,21 @@ export const clearBaseUrl = (baseUrl: string) => {
 	}
 	return baseUrl;
 };
+
+export const parseJSONResponse = (response: string | object): unknown => {
+	try {
+		if (typeof response !== "string" && typeof response === "object") {
+			return response;
+		}
+		if (response.startsWith("```json")) {
+			const firstBacktick = response.indexOf("```");
+			const secondBacktick = response.indexOf("```", firstBacktick + 3);
+			response = response
+				.substring(firstBacktick + 7, secondBacktick)
+				.trim();
+		}
+		return JSON.parse(response);
+	} catch (error) {
+		throw new Error("Failed to parse JSON response: " + (error as string));
+	}
+};

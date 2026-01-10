@@ -45,9 +45,9 @@ export interface HandlerInput {
 		handlerType: HandlerType;
 		handlerConfig: any;
 		inputSchema?: OutputSchema | null;
-		inputSchemaType?: $Enums.OutputType;
+		inputSchemaType?: $Enums.InputOutputType;
 		outputSchema: OutputSchema | null;
-		outputSchemaType?: $Enums.OutputType;
+		outputSchemaType?: $Enums.InputOutputType;
 		modelId: number | null;
 		modelVariantId: number | null;
 	};

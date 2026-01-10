@@ -1,0 +1,16 @@
+<nz-select
+	[(ngModel)]="model"
+	[compareWith]="compareModel"
+	(ngModelChange)="update.emit()"
+	required
+	nzStatus="error"
+	name="model"
+>
+	<nz-option [nzValue]="'null'" nzLabel="?"></nz-option>
+	@for (model of modelOptions(); track $index) {
+		<nz-option
+			[nzValue]="model.value"
+			[nzLabel]="model.label || model.value"
+		></nz-option>
+	}
+</nz-select>

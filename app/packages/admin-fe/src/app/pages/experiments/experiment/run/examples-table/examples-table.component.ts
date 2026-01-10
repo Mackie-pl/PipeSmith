@@ -2,7 +2,7 @@ import {
 	ExperimentsConnector,
 	type SingleExperiment,
 } from '@admin/pages/experiments/experiments.connector';
-import { ExamplesService } from '@admin/pages/scenarios/scenario/tabs/examples/examples.service';
+import { ExamplesConnector } from '@admin/pages/scenarios/scenario/tabs/examples/examples.connector';
 import {
 	ChangeDetectionStrategy,
 	Component,
@@ -37,7 +37,7 @@ interface ExampleTableData {
 	content?: JsonValue;
 	output?: JsonValue;
 	expected?: JsonValue;
-	expectedType?: $Enums.OutputType | undefined;
+	expectedType?: $Enums.InputOutputType | undefined;
 	status: $Enums.RunStatus;
 	generalErrors?: GeneralError[];
 	generalErrorStr?: string;
@@ -65,7 +65,7 @@ export class ExamplesTableComponent implements OnDestroy {
 	experiment = input<SingleExperiment | null>();
 
 	drawerService = inject(NzDrawerService);
-	examplesConnector = inject(ExamplesService);
+	examplesConnector = inject(ExamplesConnector);
 	experimentsConnector = inject(ExperimentsConnector);
 
 	openedDrawer: NzDrawerRef<ValidationErrorDrawerComponent, string> | null =

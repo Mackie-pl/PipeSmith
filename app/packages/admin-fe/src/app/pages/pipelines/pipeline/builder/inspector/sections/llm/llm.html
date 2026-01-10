@@ -7,7 +7,7 @@
 		nzHasFeedback
 		[nzValidateStatus]="nodeValue().model === 'null' ? 'error' : ''"
 	>
-		<nz-select
+		<!-- <nz-select
 			[(ngModel)]="nodeValue().model"
 			[compareWith]="compareModel"
 			(ngModelChange)="update.emit()"
@@ -22,7 +22,11 @@
 					[nzLabel]="model.label || model.value"
 				></nz-option>
 			}
-		</nz-select>
+		</nz-select> -->
+		<app-model-selector
+			[(model)]="nodeValue().model"
+			(ngModelChange)="update.emit()"
+		></app-model-selector>
 	</nz-form-control>
 </nz-form-item>
 <nz-form-item>

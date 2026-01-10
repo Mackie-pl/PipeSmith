@@ -4,7 +4,7 @@ import {
 	HandlerInput,
 	SerializableChatCompletionParams,
 } from "../../types/types";
-import { OutputType } from "@prisma/index";
+import { InputOutputType } from "@prisma/index";
 import {
 	ChatCompletion,
 	ChatCompletionAssistantMessageParam,
@@ -13,8 +13,40 @@ import {
 	CompletionUsage,
 } from "openai/resources/index";
 import { getDecryptedKey } from "@be/modules/inference/keys/service";
-import { clearBaseUrl } from "@be/helpers";
+import { clearBaseUrl, parseJSONResponse } from "@be/helpers";
 import { getRunCost } from "@be/modules/experiments/cost-calculator";
+import { ExampleGenSchema } from "./types";
+import { Value } from "@sinclair/typebox/value";
+
+export const executeLLMRequestForEval = async (params: {
+	provider: NonNullable<HandlerInput["model"]>["variant"]["provider"];
+	costProfile: NonNullable<HandlerInput["model"]>["costProfile"];
+	modelName: string;
+	systemPrompt: string;
+	userPrompt: string;
+	temperature: number;
+	maxTokens: number;
+	structuredOutput?: "json_object" | "json_schema";
+	outputSchema?: OutputSchema;
+	outputSchemaType?: InputOutputType;
+	context: Pick<ExecutionContext, "cancellationToken">;
+	stop?: string[];
+}) => executeLLMRequest(params);
+
+export const executeLLMRequestForExampleGen = async (params: {
+	provider: NonNullable<HandlerInput["model"]>["variant"]["provider"];
+	costProfile: NonNullable<HandlerInput["model"]>["costProfile"];
+	modelName: string;
+	systemPrompt: string;
+	userPrompt: string;
+	temperature: number;
+	maxTokens: number;
+	structuredOutput?: "json_object" | "json_schema";
+	outputSchema?: typeof ExampleGenSchema;
+	outputSchemaType?: InputOutputType;
+	context: Pick<ExecutionContext, "cancellationToken">;
+	stop?: string[];
+}) => executeLLMRequest(params);
 
 /**
  * Execute LLM request via provider API
@@ -28,9 +60,9 @@ export const executeLLMRequest = async (params: {
 	temperature: number;
 	maxTokens: number;
 	structuredOutput?: "json_object" | "json_schema";
-	outputSchema?: OutputSchema;
-	outputSchemaType?: OutputType;
-	context: ExecutionContext;
+	outputSchema?: unknown;
+	outputSchemaType?: InputOutputType;
+	context: Pick<ExecutionContext, "cancellationToken">;
 	stop?: string[];
 }): Promise<{
 	success: boolean;
@@ -87,7 +119,7 @@ export const executeLLMRequest = async (params: {
 		let postTransform: undefined | ((data: unknown) => unknown) = undefined;
 
 		// Add structured output if requested
-		if (outputSchema) {
+		if (outputSchema && Value.Check(OutputSchema, outputSchema)) {
 			let schema = outputSchema;
 			if (
 				params.outputSchemaType === "ENUM" &&
@@ -133,6 +165,8 @@ export const executeLLMRequest = async (params: {
 			signal: context.cancellationToken.signal,
 		});
 
+		console.log("LLM provider responded with status", response.status);
+
 		if (!response.ok) {
 			const errorText = await response.text();
 			throw new Error(
@@ -154,7 +188,7 @@ export const executeLLMRequest = async (params: {
 		if (postTransform) data = postTransform(data);
 		if (outputSchema) {
 			try {
-				data = JSON.parse(content) as unknown;
+				data = parseJSONResponse(content);
 			} catch (parseError: unknown) {
 				throw new Error(
 					`Failed to parse structured output: ${parseError}`,

@@ -18,7 +18,7 @@ import { NzFlexModule } from 'ng-zorro-antd/flex';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { ScenariosService } from '../scenarios.service';
-import { ExamplesService } from '../scenario/tabs/examples/examples.service';
+import { ExamplesConnector } from '../scenario/tabs/examples/examples.connector';
 @Component({
 	selector: 'app-test',
 	imports: [
@@ -44,7 +44,7 @@ export class TestComponent {
 	testItems = signal<(Example & { files?: Asset[] })[]>([]);
 	loading = true;
 	@ViewChild('textarea') set textarea(
-		value: ElementRef<HTMLTextAreaElement>
+		value: ElementRef<HTMLTextAreaElement>,
 	) {
 		console.log(value);
 		setTimeout(() => {
@@ -52,8 +52,8 @@ export class TestComponent {
 		}, 0);
 	}
 	constructor(
-		private service: ExamplesService,
-		private cdr: ChangeDetectorRef
+		private service: ExamplesConnector,
+		private cdr: ChangeDetectorRef,
 	) {}
 
 	addNewTest() {
@@ -75,7 +75,7 @@ export class TestComponent {
 		const newItemResponse = await this.service.addNewExampleItem(
 			1,
 			this.newTestText,
-			this.newTestURLs
+			this.newTestURLs,
 		);
 
 		this.isModalVisible = false;

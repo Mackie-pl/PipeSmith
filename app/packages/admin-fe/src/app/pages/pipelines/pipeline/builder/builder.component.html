@@ -65,7 +65,6 @@
 		animate.enter="enter-animation"
 		animate.leave="leaving"
 		[node]="node"
-		[modelsResponse]="modelVariantsResource.value()"
 		(update)="update()"
 		(loaded)="reteService.lastLoaded.set(node)"
 		(unloaded)="reteService.lastLoaded.set(null)"

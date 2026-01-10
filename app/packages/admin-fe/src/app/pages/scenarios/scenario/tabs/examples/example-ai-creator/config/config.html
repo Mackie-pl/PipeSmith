@@ -1,0 +1,92 @@
+<form nz-form>
+	@if (existingExamplesCount() > 0) {
+		<nz-form-item>
+			<nz-form-label nzLabelWrap nzSpan="8"> Model </nz-form-label>
+			<nz-form-control nzSpan="16" class="two-controls">
+				<app-model-selector
+					class="full-width"
+					[(model)]="model"
+				></app-model-selector>
+			</nz-form-control>
+		</nz-form-item>
+		<nz-form-item>
+			<nz-form-label nzLabelWrap nzSpan="8">
+				Use existing examples as guidance
+			</nz-form-label>
+			<nz-form-control nzSpan="16" class="two-controls">
+				<nz-select
+					[(ngModel)]="existingExamplesUseMode"
+					name="existingExamplesUseMode"
+					nzPlaceHolder="Select a mode"
+				>
+					<nz-option nzValue="none" nzLabel="no"></nz-option>
+
+					@if (existingExamplesCount() <= 5) {
+						<nz-option
+							nzValue="all"
+							nzLabel="Use all examples"
+						></nz-option>
+					}
+
+					<nz-option
+						nzValue="last"
+						nzLabel="Use last X examples"
+					></nz-option>
+					<nz-option
+						nzValue="random"
+						nzLabel="Use random examples"
+					></nz-option>
+					@if (selectedExamples().length) {
+						<nz-option
+							nzValue="selected"
+							nzLabel="Use selected examples"
+						></nz-option>
+					}
+				</nz-select>
+				<nz-input-number
+					class="animate"
+					name="existingExamplesUseCount"
+					[class.shrink]="
+						existingExamplesUseMode() === 'last' ||
+						existingExamplesUseMode() === 'random'
+							? false
+							: true
+					"
+					[(ngModel)]="existingExamplesUseCount"
+					nzMin="1"
+					nzMax="5"
+				/>
+			</nz-form-control>
+		</nz-form-item>
+		<nz-form-item>
+			<nz-form-label nzLabelWrap nzSpan="8"> Strategy </nz-form-label>
+			<nz-form-control nzSpan="16">
+				<input
+					nz-input
+					[(ngModel)]="strategy"
+					name="strategy"
+					placeHolder="Enter strategy for this batch (eg. 'angry customers' or 'misspelled words')"
+					type="text"
+				/>
+			</nz-form-control>
+		</nz-form-item>
+		<nz-form-item>
+			<nz-form-label nzLabelWrap nzSpan="8">
+				Number of examples to generate
+			</nz-form-label>
+			<nz-form-control nzSpan="16">
+				<nz-input-number
+					[(ngModel)]="newExamplesCount"
+					name="newExamplesCount"
+					nzMin="1"
+					nzMax="100"
+					nzPlaceHolder="Enter number of examples"
+				/>
+			</nz-form-control>
+		</nz-form-item>
+	}
+</form>
+<nz-alert
+	nzType="warning"
+	nzMessage="The scenario title & description is crucial for the AI to understand the context. If not provided, you can modify the prompt in the next step."
+></nz-alert>

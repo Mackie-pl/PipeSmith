@@ -1,0 +1,20 @@
+<nz-table
+	#basicTable
+	[nzData]="newExamples()"
+	[nzPageSize]="newExamples().length"
+>
+	<thead>
+		<tr>
+			<th>Input</th>
+			<th>Expected Output</th>
+		</tr>
+	</thead>
+	<tbody>
+		@for (row of basicTable.data; track row) {
+			<tr>
+				<td>{{ row.input }}</td>
+				<td>{{ row.expected_output }}</td>
+			</tr>
+		}
+	</tbody>
+</nz-table>

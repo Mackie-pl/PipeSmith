@@ -2,18 +2,18 @@
 	"workbench.colorCustomizations": {
 		"activityBar.activeBorder": "#ffffff",
 		"activityBar.border": "#F41F4E",
-		"activityBar.background": "#444444",
-		"activityBar.foreground": "#B1B1B1",
-		"activityBar.inactiveForeground": "#b1b1b1",
-		"activityBar.activeBackground": "#747474",
-		"titleBar.activeBackground": "#444444",
-		"titleBar.activeForeground": "#B1B1B1",
-		"titleBar.inactiveBackground": "#444444",
-		"titleBar.inactiveForeground": "#b1b1b1",
-		"titleBar.border": "#747474",
-		"statusBar.background": "#444444",
-		"statusBar.foreground": "#B1B1B1",
-		"statusBar.border": "#747474"
+		"activityBar.background": "#6F5B3E",
+		"activityBar.foreground": "#C4AE78",
+		"activityBar.inactiveForeground": "#9e9e9e",
+		"activityBar.activeBackground": "#171515",
+		"titleBar.activeBackground": "#6F5B3E",
+		"titleBar.activeForeground": "#C4AE78",
+		"titleBar.inactiveBackground": "#595754",
+		"titleBar.inactiveForeground": "#9e9e9e",
+		"titleBar.border": "#171515",
+		"statusBar.background": "#6F5B3E",
+		"statusBar.foreground": "#C4AE78",
+		"statusBar.border": "#171515"
 	},
 	"angular-schematics.schematicsDefaultOptions": {
 		"angular-*": {

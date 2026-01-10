@@ -6,7 +6,7 @@ import {
 	signal,
 	resource,
 } from '@angular/core';
-import { ExamplesService } from './examples.service';
+import { ExamplesConnector } from './examples.connector';
 import { AntDesignComponents } from '@admin/shared/ant-design.imports';
 import { Example } from '@prisma/index';
 import type { ScenariosService } from '../../../scenarios.service';
@@ -17,6 +17,8 @@ import { ExampleImporterComponent } from './example-importer/example-importer.co
 import { ImportConfig } from '../../scenario.types';
 import type { JsonObject } from '@prisma/runtime/library';
 import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
+import { ExampleAiCreatorService } from './example-ai-creator/example-ai-creator.service';
+import { NzMessageService } from 'ng-zorro-antd/message';
 
 type ScenarioType = Awaited<ReturnType<ScenariosService['getScenario']>> & {
 	examples: (Example & { files: { filename: string }[] })[];
@@ -37,12 +39,14 @@ export class ExamplesComponent {
 		loader: ({ params }) => {
 			console.log(params);
 			if (!params.scenario) return Promise.resolve([]);
-			return this.service.getExampleItems(params.scenario.id);
+			return this.connector.getExampleItems(params.scenario.id);
 		},
 	});
 	loading = signal(false);
-	private service = inject(ExamplesService);
+	private connector = inject(ExamplesConnector);
+	private aiExamplesCreator = inject(ExampleAiCreatorService);
 	private modal = inject(NzModalService);
+	private message = inject(NzMessageService);
 
 	ngOnInit(): void {
 		this.loading.set(true);
@@ -66,7 +70,7 @@ export class ExamplesComponent {
 				expectedOutput = instance.expectedOutputEnumVal();
 				break;
 		}
-		await this.service.addNewExampleItem(
+		await this.connector.addNewExampleItem(
 			scenario.id,
 			instance.content(),
 			instance.assetUrls(),
@@ -78,13 +82,18 @@ export class ExamplesComponent {
 
 	async onImportConfirm(file?: File, text?: string, config?: ImportConfig) {
 		this.loading.set(true);
-		await this.service.importExamples(this.scenario()!, file, text, config);
+		await this.connector.importExamples(
+			this.scenario()!,
+			file,
+			text,
+			config,
+		);
 		this.examples.reload();
 		this.loading.set(false);
 	}
 
 	async deleteItem(id: number) {
-		await this.service.deleteExampleItem(id);
+		await this.connector.deleteExampleItem(id);
 		this.examples.reload();
 	}
 
@@ -132,21 +141,23 @@ export class ExamplesComponent {
 					config || undefined,
 				);
 			},
-			// nzFooter: [
-			//   {
-			// 	label: 'change component title from outside',
-			// 	onClick: componentInstance => {
-			// 	  componentInstance!.content = 'title in inner component is changed';
-			// 	}
-			//   }
-			// ]
 		});
-		// const instance = modal.getContentComponent();
 		modal.afterOpen.subscribe(() => console.log('[afterOpen] emitted!'));
-		// Return a result when closed
 		modal.afterClose.subscribe((result) =>
 			console.log('[afterClose] The result is:', result),
 		);
+	}
+
+	async createExamplesWithAI() {
+		const scenario = this.scenario();
+		if (!scenario) return;
+		const added = await this.aiExamplesCreator.createExamplesWithAI(
+			scenario,
+			[], // TODO: selection
+		);
+		if (!added) return;
+		this.examples.reload();
+		this.message.success(`${added} examples added successfully using AI.`);
 	}
 
 	getExamplePreview(example: Example) {
@@ -168,7 +179,7 @@ export class ExamplesComponent {
 		const scenarioId = this.scenario()?.id;
 		if (!scenarioId) return;
 		this.loading.set(true);
-		await this.service.deleteAllExamples(scenarioId);
+		await this.connector.deleteAllExamples(scenarioId);
 		this.examples.reload();
 		this.loading.set(false);
 	}

@@ -35,16 +35,17 @@ model Example {
     scenarioId          Int
     scenario            Scenario   @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
     inputData           Json
+	inputDataType       InputOutputType @default(STRING)
     inputDataCharsCount Int        @default(0)
     expectedOutput      Json?
-    expectedOutputType  OutputType @default(STRING)
+    expectedOutputType  InputOutputType @default(STRING)
     metadata            Json?
     runSteps            RunStep[]
 
     @@index([scenarioId])
 }
 
-enum OutputType {
+enum InputOutputType {
     STRING
     JSON
     BINARY
@@ -66,7 +67,9 @@ model Scenario {
     eTime                DateTime     @default(now())
     updatedAt            DateTime     @updatedAt
     expectedOutputSchema Json? // JSON Schema definition
-    expectedOutputType   OutputType?
+    expectedOutputType   InputOutputType?
+
+	examplesCount Int    @default(0) // total number of examples in the scenario
 
     minChars Int?   @default(0) // chars count of strings inputs in smallest example, eg. comment like "ok"
     maxChars Int?   @default(0) // chars count of strings inputs in largest example, eg. comment like "this is a very long comment ..."

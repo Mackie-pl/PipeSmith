@@ -28,7 +28,6 @@ import { timeout, truncate } from '@admin/shared/utils/helpers';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { DataNode } from '../rete/custom-models/nodes/data-node';
 import { IsDataPipe } from './pipes/is-data.pipe';
-import { ModelsConnector } from '@admin/shared/services/models.connector';
 import { HandlerType } from '../rete/types';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -65,9 +64,6 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 	node = input.required<
 		InputNode | OutputNode | DataNode | undefined | null
 	>();
-	modelsResponse = input<Awaited<
-		ReturnType<ModelsConnector['getAllModelsAndVariants']>
-	> | null>();
 	update = output();
 	loaded = output<string | null>();
 	unloaded = output();

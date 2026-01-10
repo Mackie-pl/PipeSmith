@@ -75,3 +75,28 @@ html.cdk-global-scrollblock {
 .hidden {
 	opacity: 0;
 }
+
+button.ai {
+	background: #ff8800;
+	background: linear-gradient(
+		171deg,
+		rgba(255, 136, 0, 1) 0%,
+		rgba(255, 217, 0, 1) 100%
+	);
+	border-color: #ff8800;
+	color: #361d00;
+	&:hover {
+		background: #ff9900;
+		background: linear-gradient(
+			171deg,
+			rgba(255, 153, 0, 1) 0%,
+			rgba(255, 230, 0, 1) 100%
+		);
+		border-color: #ff9900;
+		color: #361d00;
+	}
+}
+
+nz-form-control.two-controls > div > div {
+	display: flex;
+}

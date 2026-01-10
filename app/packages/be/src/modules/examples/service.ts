@@ -1,4 +1,4 @@
-import { OutputType } from "../../../generated/prisma_client";
+import { InputOutputType } from "../../../generated/prisma_client";
 import path from "path";
 import { ExampleInputCreate } from "@prismabox/Example";
 import * as ExamplesModel from "./model";
@@ -32,6 +32,30 @@ export const getItems = async (
 	};
 };
 
+export const getRandomItems = async (
+	scenarioId: number | undefined,
+	count: number,
+) => {
+	const allIds = await prisma.example.findMany({
+		where: {
+			scenarioId,
+		},
+		select: {
+			id: true,
+		},
+	});
+
+	allIds.sort(() => Math.random() - 0.5);
+	const randomIds = allIds.slice(0, count).map((gift) => gift.id);
+
+	const items = await prisma.example.findMany({
+		where: { id: { in: randomIds } },
+	});
+	return {
+		items,
+	};
+};
+
 export const getItem = async (id: number) => {
 	const item = await prisma.example.findUnique({
 		where: {
@@ -47,9 +71,7 @@ export const getItem = async (id: number) => {
 	};
 };
 
-export const addItem = async (
-	body: typeof ExampleInputCreate.static & { fileURLs?: string[] },
-) => {
+export const addItem = async (body: ExamplesModel.addItemBody) => {
 	const inputData =
 		typeof body.inputData === "string"
 			? { text: body.inputData }
@@ -76,6 +98,42 @@ export const addItem = async (
 
 	return {
 		item,
+	};
+};
+
+export const addItems = async (body: ExamplesModel.addItemBody[]) => {
+	const itemsData = body.map((b) => {
+		const inputData =
+			typeof b.inputData === "string"
+				? { text: b.inputData }
+				: b.inputData;
+		const charsCount = exampleInputCharsCount(inputData);
+		return {
+			inputData,
+			inputDataCharsCount: charsCount,
+			scenarioId: b.scenario.connect.id,
+			files: b.fileURLs?.length
+				? {
+						create: b.fileURLs.map((url) => ({
+							sourceUrl: url,
+							sourceType: "REMOTE",
+							filename: path.basename(url),
+						})),
+					}
+				: undefined,
+			expectedOutput: b.expectedOutput,
+			expectedOutputType: b.expectedOutputType,
+		};
+	});
+
+	const createdItems = await prisma.example.createMany({
+		data: itemsData,
+	});
+
+	void processUpdateOfInputData(itemsData[0].scenarioId);
+
+	return {
+		items: createdItems.count,
 	};
 };
 
@@ -159,13 +217,13 @@ export const importExamples = async (
 			});
 
 			let expectedOutput: string | undefined | object;
-			let expectedOutputType: OutputType = OutputType.STRING;
+			let expectedOutputType: InputOutputType = InputOutputType.STRING;
 			switch (scenario.expectedOutputType) {
 				case "STRING":
 					expectedOutput = row[outputMappings[0].order];
 					break;
 				case "ENUM": {
-					expectedOutputType = OutputType.ENUM;
+					expectedOutputType = InputOutputType.ENUM;
 					expectedOutput = row[outputMappings[0].order];
 					// now check if expected output would fit in available enum values
 					const allowedValues =
@@ -177,7 +235,7 @@ export const importExamples = async (
 					break;
 				}
 				case "JSON": {
-					expectedOutputType = OutputType.JSON;
+					expectedOutputType = InputOutputType.JSON;
 					expectedOutput = outputMappings.reduce<
 						Record<string, string>
 					>((acc, m) => {
@@ -312,6 +370,9 @@ const processUpdateOfInputData = async (scenarioId: number) => {
 		_max: {
 			inputDataCharsCount: true,
 		},
+		_count: {
+			id: true,
+		},
 	});
 
 	await prisma.scenario.update({
@@ -322,6 +383,7 @@ const processUpdateOfInputData = async (scenarioId: number) => {
 			avgChars: agg._avg.inputDataCharsCount,
 			minChars: agg._min.inputDataCharsCount,
 			maxChars: agg._max.inputDataCharsCount,
+			examplesCount: agg._count.id,
 		},
 	});
 };

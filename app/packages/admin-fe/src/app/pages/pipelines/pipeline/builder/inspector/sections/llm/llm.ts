@@ -1,10 +1,8 @@
-import { Component, computed, input, output, Signal } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { DataNode } from '../../../rete/custom-models/nodes/data-node';
 import { FormsModule } from '@angular/forms';
-import { NzCascaderOption } from 'ng-zorro-antd/cascader';
-import { ModelsConnector } from '@admin/shared/services/models.connector';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzCollapseModule } from 'ng-zorro-antd/collapse';
 import { NzSliderModule } from 'ng-zorro-antd/slider';
@@ -16,6 +14,7 @@ import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import type { LLMHandlerConfig } from '@be/types/handler.config';
+import { ModelSelector } from '@admin/shared/components/model-selector/model-selector';
 
 @Component({
 	selector: 'app-llm',
@@ -31,54 +30,17 @@ import type { LLMHandlerConfig } from '@be/types/handler.config';
 		NzSwitchModule,
 		NzInputModule,
 		NzInputNumberModule,
+		ModelSelector,
 	],
 	templateUrl: './llm.html',
 	styleUrl: './llm.scss',
 })
 export class Llm {
 	nodeValue = input.required<DataNode>();
-	modelsResponse = input.required<
-		| Awaited<ReturnType<ModelsConnector['getAllModelsAndVariants']>>
-		| null
-		| undefined
-	>();
 
 	update = output<void>();
 
 	stopOptions = stopOptions;
-
-	modelOptions: Signal<NzCascaderOption[]> = computed(() => {
-		const allModels = this.modelsResponse();
-		if (!allModels) return [];
-		return allModels.reduce<NzCascaderOption[]>((acc, model) => {
-			model.variants.forEach((variant, _, arr) => {
-				const label =
-					arr.length === 1
-						? model.name
-						: `${model.name} (${variant.provider.name})`;
-				const value = {
-					modelId: model.id,
-					variantId: variant.id,
-					modelName: model.name,
-				};
-				acc.push({
-					value,
-					label,
-					isLeaf: true,
-				});
-			});
-			return acc;
-		}, []);
-	});
-
-	compareModel(
-		a: { modelId: number; variantId: number } | null | 'null',
-		b: { modelId: number; variantId: number } | null | 'null',
-	) {
-		if (a === 'null' || a === null) return b === 'null' || b === null;
-		if (b === 'null' || b === null) return false;
-		return a?.modelId === b?.modelId && a?.variantId === b?.variantId;
-	}
 
 	compareSchemaType(
 		a: LLMHandlerConfig['schemaType'] | undefined,

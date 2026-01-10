@@ -71,3 +71,13 @@ export const addItemResponse = t.Object({
 });
 
 export type addItemResponse = typeof addItemResponse.static;
+
+export const generateExamplesBody = t.Object({
+	scenarioId: t.Number(),
+	count: t.Number(),
+	prompt: t.String(),
+	variantId: t.Number(),
+	modelId: t.Number(),
+	modelName: t.String(),
+});
+export type generateExamplesBody = typeof generateExamplesBody.static;

@@ -1,0 +1,16 @@
+:host {
+	display: block;
+}
+
+.animate {
+	transition: width 0.3s ease-in-out;
+}
+
+.shrink {
+	width: 0px;
+	opacity: 0;
+}
+
+.full-width {
+	width: 100%;
+}

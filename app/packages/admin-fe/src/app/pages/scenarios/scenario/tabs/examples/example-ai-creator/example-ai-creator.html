@@ -1,0 +1,34 @@
+<nz-steps [nzCurrent]="currentStep()" nzSize="small">
+	<nz-step nzTitle="Config"> </nz-step>
+	<nz-step nzTitle="Review prompt"> </nz-step>
+	<nz-step nzTitle="Confirm examples"></nz-step>
+</nz-steps>
+@switch (currentStep()) {
+	@case (0) {
+		<app-config
+			[(existingExamplesUseMode)]="existingExamplesUseMode"
+			[(existingExamplesUseCount)]="existingExamplesUseCount"
+			[(newExamplesCount)]="newExamplesCount"
+			[existingExamplesCount]="nzModalData.examplesCount"
+			[selectedExamples]="nzModalData.selectedExamples"
+			[(strategy)]="strategy"
+			[(model)]="model"
+		></app-config>
+	}
+	@case (1) {
+		<app-review-prompt
+			[scenario]="nzModalData.scenario"
+			[existingExamplesUseMode]="existingExamplesUseMode()"
+			[existingExamplesUseCount]="existingExamplesUseCount()"
+			[strategy]="strategy()"
+			[newExamplesCount]="newExamplesCount()"
+			[examples]="existingExamples()"
+			[(prompt)]="prompt"
+		></app-review-prompt>
+	}
+	@case (2) {
+		<app-review-examples
+			[newExamples]="newExamples()"
+		></app-review-examples>
+	}
+}

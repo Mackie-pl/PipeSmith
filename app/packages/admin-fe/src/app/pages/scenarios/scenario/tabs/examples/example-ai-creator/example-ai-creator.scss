@@ -1,0 +1,11 @@
+:host {
+	display: block;
+	&.loading {
+		pointer-events: none;
+		opacity: 0.6;
+	}
+}
+
+nz-steps {
+	margin-bottom: 32px;
+}

@@ -4,7 +4,7 @@ import { NzUploadChangeParam, NzUploadModule } from 'ng-zorro-antd/upload';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { FormsModule } from '@angular/forms';
 import { NzFormModule } from 'ng-zorro-antd/form';
-import { CsvPreview } from './csv-preview/csv-preview';
+import { CsvPreview } from '../partials/csv-preview/csv-preview';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, map, switchMap, tap } from 'rxjs/operators';

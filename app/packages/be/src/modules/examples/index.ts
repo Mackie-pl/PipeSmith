@@ -1,7 +1,8 @@
-import { Elysia } from "elysia";
+import { Elysia, t } from "elysia";
 import * as ExamplesService from "./service";
 import * as ExamplesModel from "./model";
 import { MyError } from "../../error-handling";
+import { generateExamples } from "./examples-generator";
 
 export const evaluationExamples = new Elysia({
 	prefix: "/examples",
@@ -24,6 +25,22 @@ export const evaluationExamples = new Elysia({
 			// }
 		},
 	)
+	.get(
+		"/items/random",
+		async ({ query }) => {
+			const response = await ExamplesService.getRandomItems(
+				query.scenarioId,
+				query.count,
+			);
+			return response;
+		},
+		{
+			query: t.Object({
+				scenarioId: t.Optional(t.Number()),
+				count: t.Number(),
+			}),
+		},
+	)
 	.get("/item/:id", async ({ params }) => {
 		const response = await ExamplesService.getItem(parseInt(params.id));
 		return response;
@@ -36,6 +53,19 @@ export const evaluationExamples = new Elysia({
 		},
 		{
 			body: ExamplesModel.addItemBody,
+			// response: {
+			//   200: ExamplesModel.addItemResponse,
+			// },
+		},
+	)
+	.post(
+		"/items",
+		async ({ body }) => {
+			const response = await ExamplesService.addItems(body);
+			return response;
+		},
+		{
+			body: t.Array(ExamplesModel.addItemBody),
 			// response: {
 			//   200: ExamplesModel.addItemResponse,
 			// },
@@ -66,6 +96,16 @@ export const evaluationExamples = new Elysia({
 		},
 		{
 			body: ExamplesModel.updateItemBody,
+		},
+	)
+	.post(
+		"/generate",
+		async ({ body }) => {
+			const response = await generateExamples(body);
+			return response;
+		},
+		{
+			body: ExamplesModel.generateExamplesBody,
 		},
 	)
 	.delete("/item/:id", async ({ params }) => {
