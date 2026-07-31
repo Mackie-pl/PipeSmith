@@ -10,6 +10,8 @@ import { Prisma } from "../../../generated/prisma_client";
 import { Value } from "@sinclair/typebox/value";
 import { clearAndValidateEnumValues, getOnlyEnumValues } from "./helpers/enum";
 import { OutputSchema } from "@be/types/output-schema";
+import { fileStorageService } from "../files/service";
+import { MyError } from "../../error-handling";
 
 export const getItems = async (
 	scenarioId?: number,
@@ -330,6 +332,47 @@ export const updateItem = async (
 	return {
 		item,
 	};
+};
+
+export const addFilesToItem = async (id: number, files: File[]) => {
+	const example = await prisma.example.findUnique({ where: { id } });
+	if (!example) {
+		throw new MyError("Example not found", 404);
+	}
+
+	// the browser may append parameters, e.g. "text/plain;charset=utf-8"
+	const mimeTypeOf = (file: File) =>
+		file.type.split(";")[0].trim().toLowerCase();
+
+	const unsupported = files.find(
+		(file) =>
+			!ExamplesModel.ALLOWED_ASSET_MIME_TYPES.includes(
+				mimeTypeOf(
+					file,
+				) as (typeof ExamplesModel.ALLOWED_ASSET_MIME_TYPES)[number],
+			),
+	);
+	if (unsupported) {
+		throw new MyError(
+			`File type "${mimeTypeOf(unsupported) || "unknown"}" is not supported. Allowed: ${ExamplesModel.ALLOWED_ASSET_MIME_TYPES.join(", ")}`,
+			415,
+		);
+	}
+
+	const assets = [];
+	for (const file of files) {
+		const asset = await fileStorageService.saveLocalFile(
+			{
+				filename: file.name,
+				buffer: new Uint8Array(await file.arrayBuffer()),
+				mimeType: mimeTypeOf(file),
+			},
+			id,
+		);
+		assets.push(asset);
+	}
+
+	return { files: assets };
 };
 
 export const deleteItem = async (id: number) => {

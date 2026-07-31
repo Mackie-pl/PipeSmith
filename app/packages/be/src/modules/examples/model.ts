@@ -39,6 +39,22 @@ export const updateItemBody = t.Composite([
 // Define it as TypeScript type
 export type updateItemBody = typeof updateItemBody.static;
 
+export const ALLOWED_ASSET_MIME_TYPES = [
+	"image/png",
+	"image/jpeg",
+	"image/webp",
+	"image/gif",
+	"application/pdf",
+] as const;
+
+export const uploadItemFilesBody = t.Object({
+	files: t.Files({
+		maxSize: "20m",
+	}),
+});
+
+export type uploadItemFilesBody = typeof uploadItemFilesBody.static;
+
 export const getItemsByScenarioIdBody = t.Object({
 	scenarioId: t.Optional(t.Number()),
 	page: t.Optional(t.Number()),

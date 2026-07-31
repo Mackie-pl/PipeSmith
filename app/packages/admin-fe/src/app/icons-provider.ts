@@ -26,6 +26,11 @@ import {
 	RedoOutline,
 	ExclamationCircleOutline,
 	PieChartOutline,
+	StarFill,
+	UploadOutline,
+	DeleteOutline,
+	FilePdfOutline,
+	FileImageOutline,
 } from '@ant-design/icons-angular/icons';
 
 export const icons = [
@@ -56,4 +61,9 @@ export const icons = [
 	RedoOutline,
 	PieChartOutline,
 	ExclamationCircleOutline,
+	StarFill,
+	UploadOutline,
+	DeleteOutline,
+	FilePdfOutline,
+	FileImageOutline,
 ];

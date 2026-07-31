@@ -70,13 +70,17 @@ export class ExamplesComponent {
 				expectedOutput = instance.expectedOutputEnumVal();
 				break;
 		}
-		await this.connector.addNewExampleItem(
+		const created = await this.connector.addNewExampleItem(
 			scenario.id,
 			instance.content(),
 			instance.assetUrls(),
 			instance.expectedOutputType(),
 			expectedOutput,
 		);
+		const createdId = created.data?.item?.id;
+		if (createdId) {
+			await instance.uploadPendingFiles(createdId);
+		}
 		this.examples.reload();
 	}
 

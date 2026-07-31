@@ -85,6 +85,20 @@ export const evaluationExamples = new Elysia({
 			body: ExamplesModel.importExamplesBody,
 		},
 	)
+	.post(
+		"/item/:id/files",
+		async ({ body, params }) => {
+			const files = Array.isArray(body.files) ? body.files : [body.files];
+			const response = await ExamplesService.addFilesToItem(
+				parseInt(params.id),
+				files,
+			);
+			return response;
+		},
+		{
+			body: ExamplesModel.uploadItemFilesBody,
+		},
+	)
 	.put(
 		"/item/:id",
 		async ({ body, params }) => {

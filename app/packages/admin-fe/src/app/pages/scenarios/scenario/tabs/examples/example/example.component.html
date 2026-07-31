@@ -66,14 +66,14 @@
 				[nzSpan]="isSeparatePage() ? 12 : 24"
 				[nzHasFeedback]="true"
 			>
-				<span>{{ asset.sourceUrl }}</span>
+				<span>{{ asset.sourceUrl || asset.filename }}</span>
 				<a
 					nzType="text"
 					nz-button
 					nzType="link"
 					target="_blank"
-					(click)="openUrl(asset.sourceUrl, $event)"
-					[href]="asset.sourceUrl"
+					(click)="openUrl(getAssetUrl(asset), $event)"
+					[href]="getAssetUrl(asset)"
 				>
 					<nz-icon nzType="link" />
 				</a>
@@ -125,11 +125,31 @@
 			</nz-form-control>
 		</nz-form-item>
 	}
+	@for (file of pendingFiles(); track $index) {
+		<nz-form-item class="asset-item">
+			<nz-form-label [nzSpan]="5">Upload {{ $index + 1 }}</nz-form-label>
+			<nz-form-control
+				[nzSpan]="isSeparatePage() ? 12 : 24"
+				[nzHasFeedback]="true"
+			>
+				<span>{{ file.name }} ({{ formatFileSize(file.size) }})</span>
+				<a
+					nz-button
+					nzType="link"
+					nzDanger
+					(click)="removePendingFile($index)"
+				>
+					<nz-icon nzType="delete" />
+				</a>
+			</nz-form-control>
+		</nz-form-item>
+	}
 	<nz-form-item>
 		<nz-form-label [nzSpan]="5">Assets</nz-form-label>
 		<nz-form-control
 			[nzSpan]="isSeparatePage() ? 12 : 24"
 			[nzHasFeedback]="true"
+			class="two-controls"
 		>
 			<button
 				nz-button
@@ -139,6 +159,17 @@
 			>
 				Add URL with asset
 			</button>
+			<nz-upload
+				[nzBeforeUpload]="beforeUpload"
+				[nzShowUploadList]="false"
+				[nzMultiple]="true"
+				[nzAccept]="acceptedFileTypes"
+			>
+				<button nz-button type="button">
+					<nz-icon nzType="upload" />
+					Upload image / PDF
+				</button>
+			</nz-upload>
 		</nz-form-control>
 	</nz-form-item>
 	@if (!defineOutputSchema()) {

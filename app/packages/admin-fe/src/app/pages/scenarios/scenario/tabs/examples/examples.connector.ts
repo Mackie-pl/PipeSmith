@@ -102,6 +102,13 @@ export class ExamplesConnector {
 		return Object.assign(new ExampleObj(exampleData), exampleData);
 	}
 
+	uploadExampleFiles(exampleId: number, files: File[]) {
+		if (!files.length) return Promise.resolve(null);
+		return this.be.examples
+			.item({ id: exampleId.toString() })
+			.files.post({ files });
+	}
+
 	deleteExampleItem(id: number) {
 		return this.be.examples.item({ id: id.toString() }).delete();
 	}

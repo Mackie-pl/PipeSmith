@@ -33,6 +33,17 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import type { OutputSchema } from '@be/types/output-schema';
 import { TagsMultiStringInput } from '@admin/shared/components/tags-multi-string-input/tags-multi-string-input';
+import { NzUploadFile, NzUploadModule } from 'ng-zorro-antd/upload';
+import { EdenConfigService } from '@admin/shared/eden.config';
+
+const ALLOWED_ASSET_MIME_TYPES = [
+	'image/png',
+	'image/jpeg',
+	'image/webp',
+	'image/gif',
+	'application/pdf',
+];
+const MAX_ASSET_SIZE_BYTES = 20 * 1024 * 1024;
 
 @Component({
 	selector: 'app-example',
@@ -49,6 +60,7 @@ import { TagsMultiStringInput } from '@admin/shared/components/tags-multi-string
 		NzSelectModule,
 		TagsMultiStringInput,
 		NzModalModule,
+		NzUploadModule,
 	],
 })
 export class ExampleComponent {
@@ -64,6 +76,8 @@ export class ExampleComponent {
 	content = signal('');
 	assetUrls = signal<string[]>([]);
 	existingAssets = signal<Asset[]>([]);
+	pendingFiles = signal<File[]>([]);
+	readonly acceptedFileTypes = ALLOWED_ASSET_MIME_TYPES.join(',');
 	inputType = signal<'text' | 'json'>('text');
 	scenario = signal<Awaited<
 		ReturnType<ScenariosService['getScenario']>
@@ -111,6 +125,7 @@ export class ExampleComponent {
 	private route = inject(ActivatedRoute);
 	private messages = inject(NzMessageService);
 	private modal = inject(NzModalService);
+	private edenConfig = inject(EdenConfigService);
 	readonly nzModalRef = inject(NzModalRef, { optional: true });
 
 	private editEnumTpl = viewChild<TemplateRef<unknown>>('editEnumTpl');
@@ -146,7 +161,13 @@ export class ExampleComponent {
 				!this.validJSONCodeEditorOutput()
 			)
 				disable = true;
-			else if (this.inputType() === 'text' && !this.content().length)
+			else if (
+				this.inputType() === 'text' &&
+				!this.content().length &&
+				!this.pendingFiles().length &&
+				!this.assetUrls().length
+			)
+				// an example may consist of assets only (e.g. an image or a PDF)
 				disable = true;
 
 			this.nzModalRef.updateConfig({
@@ -173,6 +194,52 @@ export class ExampleComponent {
 
 	removeAssetUrl(index: number) {
 		this.assetUrls.update((urls) => urls.filter((_, i) => i !== index));
+	}
+
+	// nz-upload calls this per selected file; returning false keeps the file
+	// local so we can upload it once the example itself exists.
+	beforeUpload = (file: NzUploadFile): boolean => {
+		const raw = (file as NzUploadFile & { originFileObj?: File })
+			.originFileObj as File | undefined;
+		const actualFile = raw ?? (file as unknown as File);
+		if (!ALLOWED_ASSET_MIME_TYPES.includes(actualFile.type)) {
+			this.messages.error(
+				`${actualFile.name}: only images (PNG, JPEG, WEBP, GIF) and PDF files are supported`,
+			);
+			return false;
+		}
+		if (actualFile.size > MAX_ASSET_SIZE_BYTES) {
+			this.messages.error(`${actualFile.name} is larger than 20MB`);
+			return false;
+		}
+		this.pendingFiles.update((files) => [...files, actualFile]);
+		return false;
+	};
+
+	removePendingFile(index: number) {
+		this.pendingFiles.update((files) =>
+			files.filter((_, i) => i !== index),
+		);
+	}
+
+	async uploadPendingFiles(exampleId: number) {
+		const files = this.pendingFiles();
+		if (!files.length) return;
+		await this.exampleService.uploadExampleFiles(exampleId, files);
+		this.pendingFiles.set([]);
+	}
+
+	getAssetUrl(asset: Asset): string | null {
+		if (asset.storageKey) {
+			return `${this.edenConfig.baseUrl}/uploads/${asset.storageKey}`;
+		}
+		return asset.sourceUrl;
+	}
+
+	formatFileSize(bytes: number): string {
+		if (bytes < 1024) return `${bytes} B`;
+		if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+		return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 	}
 
 	async getScenario(id: string) {
@@ -290,6 +357,9 @@ export class ExampleComponent {
 			expectedOutput,
 			expectedOutputType: this.expectedOutputType() || undefined,
 		});
+		await this.uploadPendingFiles(exampleId);
+		this.assetUrls.set([]);
+		await this.getExample(exampleId.toString());
 		this.messages.success('Example saved successfully');
 	}
 

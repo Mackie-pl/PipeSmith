@@ -18,6 +18,15 @@
 	}
 }
 
+nz-form-control.two-controls {
+	&::ng-deep {
+		.ant-form-item-control-input-content {
+			gap: 8px;
+			align-items: center;
+		}
+	}
+}
+
 nz-form-label {
 	white-space: wrap;
 	&::ng-deep {

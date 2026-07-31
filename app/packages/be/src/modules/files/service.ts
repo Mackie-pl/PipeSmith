@@ -14,7 +14,7 @@ if (!fs.existsSync(UPLOAD_DIR)) {
 
 export interface FileUpload {
 	filename: string;
-	buffer: Buffer;
+	buffer: Uint8Array;
 	mimeType: string;
 }
 
@@ -42,7 +42,7 @@ export const fileStorageService = {
 				sourceType: SourceType.LOCAL,
 				storageKey,
 				mimeType: file.mimeType,
-				sizeInBytes: file.buffer.length,
+				sizeInBytes: file.buffer.byteLength,
 				isDownloaded: true, // It's already local
 				downloadedAt: new Date(),
 				exampleId: exampleItemId,
@@ -96,7 +96,7 @@ export const fileStorageService = {
 			const storageKey = `${hash}-${file.filename}`;
 			const filePath = path.join(UPLOAD_DIR, storageKey);
 
-			await fs.promises.writeFile(filePath, Buffer.from(buffer));
+			await fs.promises.writeFile(filePath, new Uint8Array(buffer));
 
 			// Update database record
 			return prisma.asset.update({

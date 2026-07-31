@@ -1,5 +1,6 @@
 nz-select {
-	width: 100px;
+	width: 100%;
+	min-width: 100px;
 }
 
 .nested-schema {
@@ -14,4 +15,26 @@ nz-form-item {
 }
 [nz-checkbox] {
 	margin-left: 12px;
+}
+
+.array-field {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+}
+
+.array-item {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+
+	> *:first-child {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.nested-schema {
+		margin: 0;
+	}
 }
