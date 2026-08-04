@@ -1,198 +1,178 @@
 @for (field of fields(); track field.name) {
-	<nz-form-item>
-		<nz-form-label [nzSpan]="5">
-			{{ field.name }}
-		</nz-form-label>
-		<nz-form-control [nzSpan]="12" [nzHasFeedback]="true">
-			@if (field.enum?.length) {
-				<nz-select
-					[name]="controlName(field)"
-					[(ngModel)]="field.value"
-					[required]="!!field.required"
-					(ngModelChange)="emitSchemaChange()"
+	@let branch = isBranch(field);
+	@let collapsed = isCollapsed(field);
+	@let nulled = isNull(field);
+	<div class="field" [class.field--branch]="branch">
+		<div class="field__row">
+			@if (branch && !nulled) {
+				<button
+					type="button"
+					class="field__toggle"
+					[attr.aria-expanded]="!collapsed"
+					[attr.aria-label]="
+						(collapsed ? 'Expand ' : 'Collapse ') + field.name
+					"
+					(click)="toggleCollapsed(field)"
 				>
-					@for (option of field.enum; track $index) {
-						<nz-option
-							[nzValue]="option"
-							[nzLabel]="option + ''"
-						></nz-option>
-					}
-				</nz-select>
+					<nz-icon [nzType]="collapsed ? 'right' : 'down'" />
+				</button>
 			} @else {
-				@switch (field.type) {
-					@case ("string") {
-						<input
-							nz-input
-							[name]="controlName(field)"
-							[(ngModel)]="field.value"
-							[required]="!!field.required"
-							(ngModelChange)="emitSchemaChange()"
-						/>
+				<span class="field__toggle field__toggle--empty"></span>
+			}
+
+			<div class="field__label">
+				<span class="field__name">
+					{{ field.name }}
+					@if (field.required) {
+						<span
+							class="field__required"
+							nz-tooltip
+							nzTooltipTitle="Required by the schema"
+							>*</span
+						>
 					}
-					@case ("number") {
-						<nz-input-number
-							[name]="controlName(field)"
-							[(ngModel)]="field.value"
-							[nzMin]="field.min ?? -Infinity"
-							[nzMax]="field.max ?? Infinity"
-							[required]="!!field.required"
-							(ngModelChange)="emitSchemaChange()"
-						/>
+				</span>
+				@if (field.description) {
+					<span class="field__description">{{
+						field.description
+					}}</span>
+				}
+			</div>
+
+			<div class="field__value">
+				@if (nulled) {
+					<span class="field__null">null</span>
+				} @else if (branch) {
+					<button
+						type="button"
+						class="field__summary"
+						(click)="toggleCollapsed(field)"
+					>
+						{{ summary(field) }}
+					</button>
+				} @else {
+					<app-value-control
+						[schema]="field.schema"
+						[controlName]="field.controlName"
+						[required]="field.required && !field.nullable"
+						[value]="field.value"
+						(valueChange)="onValueChange(field, $event)"
+					/>
+				}
+			</div>
+
+			<div class="field__actions">
+				@if (canBeNull(field)) {
+					<button
+						type="button"
+						class="field__chip"
+						[class.field__chip--on]="nulled"
+						[class.field__chip--off-schema]="!field.nullable"
+						nz-tooltip
+						[nzTooltipTitle]="nullTooltip(field)"
+						(click)="toggleNull(field)"
+					>
+						null
+					</button>
+				}
+				@if (!field.required) {
+					@if (isSet(field)) {
+						<button
+							type="button"
+							class="field__icon field__icon--danger"
+							nz-tooltip
+							nzTooltipTitle="Leave this field out of the output"
+							aria-label="Leave this field out of the output"
+							(click)="clearValue(field)"
+						>
+							<nz-icon nzType="close" />
+						</button>
+					} @else {
+						<span
+							class="field__unset"
+							nz-tooltip
+							nzTooltipTitle="Optional, and absent from the output. Entering a value adds it."
+							>not set</span
+						>
 					}
-					@case ("integer") {
-						<nz-input-number
-							[name]="controlName(field)"
-							[(ngModel)]="field.value"
-							[nzMin]="field.min ?? -Infinity"
-							[nzMax]="field.max ?? Infinity"
-							[nzStep]="1"
-							[nzPrecision]="0"
-							[required]="!!field.required"
-							(ngModelChange)="emitSchemaChange()"
-						/>
-					}
-					@case ("boolean") {
-						<label
-							nz-checkbox
-							[name]="controlName(field)"
-							[(ngModel)]="field.value"
-							(ngModelChange)="emitSchemaChange()"
-						></label>
-					}
-					@case ("array") {
-						<div class="array-field">
-							@for (item of arrayItems(field); track $index) {
-								<div class="array-item">
-									@let itemSchema = field.itemsSchema;
-									@let objectItemSchema =
-										asObjectSchema(itemSchema);
-									@if (objectItemSchema) {
-										<div class="nested-schema">
-											<app-output-form
-												[path]="
-													path() +
-													'.' +
-													field.name +
-													'.' +
-													$index
-												"
-												[parentName]="field.name"
-												[outputJSON]="asObject(item)"
-												[outputSchema]="
-													objectItemSchema
-												"
-												(outputJSONChange)="
-													setArrayItem(
-														field,
-														$index,
-														$event
-													)
-												"
-											></app-output-form>
-										</div>
-									} @else if (itemSchema?.enum?.length) {
-										<nz-select
-											[name]="controlName(field, $index)"
-											[ngModel]="item"
-											(ngModelChange)="
-												setArrayItem(
-													field,
-													$index,
-													$event
-												)
-											"
-										>
-											@for (
-												option of itemSchema?.enum;
-												track $index
-											) {
-												<nz-option
-													[nzValue]="option"
-													[nzLabel]="option + ''"
-												></nz-option>
-											}
-										</nz-select>
-									} @else if (
-										itemSchema?.type === "number" ||
-										itemSchema?.type === "integer"
-									) {
-										<nz-input-number
-											[name]="controlName(field, $index)"
-											[ngModel]="item"
-											(ngModelChange)="
-												setArrayItem(
-													field,
-													$index,
-													$event
-												)
-											"
-										/>
-									} @else if (
-										itemSchema?.type === "boolean"
-									) {
-										<label
-											nz-checkbox
-											[name]="controlName(field, $index)"
-											[ngModel]="item"
-											(ngModelChange)="
-												setArrayItem(
-													field,
-													$index,
-													$event
-												)
-											"
-										></label>
-									} @else {
-										<input
-											nz-input
-											[name]="controlName(field, $index)"
-											[ngModel]="item"
-											(ngModelChange)="
-												setArrayItem(
-													field,
-													$index,
-													$event
-												)
-											"
-										/>
-									}
-									<button
-										nz-button
-										nzType="link"
-										nzDanger
-										type="button"
-										(click)="removeArrayItem(field, $index)"
-									>
-										<nz-icon nzType="delete" />
-									</button>
-								</div>
-							}
+				}
+			</div>
+		</div>
+
+		@if (branch && !collapsed && !nulled) {
+			<div class="field__children">
+				@if (field.kind === "object" && field.objectSchema) {
+					<app-output-form
+						[path]="path() + '.' + field.name"
+						[parentName]="field.name"
+						[depth]="depth() + 1"
+						[outputJSON]="asObject(field.value)"
+						[outputSchema]="field.objectSchema"
+						(outputJSONChange)="onNestedChange(field, $event)"
+					></app-output-form>
+				} @else if (field.kind === "array" && field.itemsSchema) {
+					@for (item of arrayItems(field); track $index) {
+						<div class="item">
+							<span class="item__index">{{ $index + 1 }}</span>
+							<div class="item__value">
+								@if (field.itemsObjectSchema) {
+									<app-output-form
+										[path]="
+											path() +
+											'.' +
+											field.name +
+											'.' +
+											$index
+										"
+										[parentName]="field.name"
+										[depth]="depth() + 1"
+										[outputJSON]="asObject(item)"
+										[outputSchema]="field.itemsObjectSchema"
+										(outputJSONChange)="
+											setArrayItem(field, $index, $event)
+										"
+									></app-output-form>
+								} @else {
+									<app-value-control
+										[schema]="field.itemsSchema"
+										[controlName]="
+											controlName(field.name, $index)
+										"
+										[value]="item"
+										(valueChange)="
+											setArrayItem(field, $index, $event)
+										"
+									/>
+								}
+							</div>
 							<button
-								nz-button
-								nzType="dashed"
 								type="button"
-								(click)="addArrayItem(field)"
+								class="field__icon field__icon--danger"
+								nz-tooltip
+								nzTooltipTitle="Remove this item"
+								[attr.aria-label]="
+									'Remove item ' + ($index + 1) + ' of ' + field.name
+								"
+								(click)="removeArrayItem(field, $index)"
 							>
-								Add item to {{ field.name }}
+								<nz-icon nzType="delete" />
 							</button>
 						</div>
 					}
+					<button
+						nz-button
+						nzType="dashed"
+						nzSize="small"
+						type="button"
+						class="item__add"
+						(click)="addArrayItem(field)"
+					>
+						+ Add item to {{ field.name }}
+					</button>
 				}
-			}
-		</nz-form-control>
-	</nz-form-item>
-	@if (field.type === "object" && !field.enum?.length) {
-		@let nestedSchema = asObjectSchema(field.schema);
-		@if (nestedSchema) {
-			<div class="nested-schema">
-				<app-output-form
-					[path]="path() + '.' + field.name"
-					[parentName]="field.name"
-					[outputJSON]="asObject(field.value)"
-					[outputSchema]="nestedSchema"
-					(outputJSONChange)="onNestedChange(field, $event)"
-				></app-output-form>
 			</div>
 		}
-	}
+	</div>
+} @empty {
+	<p class="empty">This schema has no fields to fill in.</p>
 }

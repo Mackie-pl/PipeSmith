@@ -1,0 +1,122 @@
+<form nz-form>
+	<nz-form-item>
+		<nz-form-label nzLabelWrap nzSpan="7">Source</nz-form-label>
+		<nz-form-control nzSpan="17">
+			<nz-radio-group [(ngModel)]="sourceMode" name="sourceMode">
+				<label nz-radio-button nzValue="RAW">Paste a sample</label>
+				<label nz-radio-button nzValue="EXAMPLES"
+					>Use existing examples</label
+				>
+				<label nz-radio-button nzValue="TYPEBOX">TypeBox</label>
+			</nz-radio-group>
+		</nz-form-control>
+	</nz-form-item>
+
+	<nz-form-item>
+		<nz-form-label nzLabelWrap nzSpan="7">
+			@if (modelRequired()) {
+				Model
+			} @else {
+				Fallback model
+			}
+		</nz-form-label>
+		<nz-form-control nzSpan="17">
+			<app-model-selector
+				class="full-width"
+				[(model)]="model"
+				[allowNull]="!modelRequired()"
+				[placeholder]="
+					modelRequired()
+						? 'Select a model'
+						: 'Optional - only used if the definition cannot be resolved'
+				"
+			></app-model-selector>
+		</nz-form-control>
+	</nz-form-item>
+
+	@switch (sourceMode()) {
+		@case ("RAW") {
+			<nz-form-item>
+				<nz-form-label nzLabelWrap nzSpan="7">Sample</nz-form-label>
+				<nz-form-control nzSpan="17">
+					<textarea
+						nz-input
+						name="rawSample"
+						[(ngModel)]="rawSample"
+						[nzAutosize]="{ minRows: 6, maxRows: 16 }"
+						placeholder="Paste a sample of the expected output, e.g. {&#10;  &quot;sentiment&quot;: &quot;positive&quot;,&#10;  &quot;score&quot;: 0.91&#10;}"
+					></textarea>
+				</nz-form-control>
+			</nz-form-item>
+		}
+		@case ("EXAMPLES") {
+			<nz-form-item>
+				<nz-form-label nzLabelWrap nzSpan="7">Examples</nz-form-label>
+				<nz-form-control nzSpan="17">
+					@if (examples.isLoading()) {
+						<nz-spin nzSimple></nz-spin>
+					} @else if (usableExamples().length === 0) {
+						<nz-alert
+							nzType="warning"
+							nzMessage="None of this scenario's examples have an expected output yet. Paste a sample instead."
+						></nz-alert>
+					} @else {
+						<nz-list nzSize="small" nzBordered class="examples-list">
+							@for (example of usableExamples(); track example.id) {
+								<nz-list-item>
+									<label
+										nz-checkbox
+										[ngModel]="isSelected(example.id)"
+										(ngModelChange)="
+											toggleExample(example.id, $event)
+										"
+										[ngModelOptions]="{ standalone: true }"
+									>
+										<span class="example-id"
+											>#{{ example.id }}</span
+										>
+										<span class="example-preview">{{
+											preview(example.expectedOutput)
+										}}</span>
+									</label>
+								</nz-list-item>
+							}
+						</nz-list>
+					}
+				</nz-form-control>
+			</nz-form-item>
+		}
+		@case ("TYPEBOX") {
+			<nz-form-item>
+				<nz-form-label nzLabelWrap nzSpan="7">Definition</nz-form-label>
+				<nz-form-control nzSpan="17">
+					<textarea
+						nz-input
+						class="code-input"
+						name="typeboxSource"
+						[(ngModel)]="typeboxSource"
+						[nzAutosize]="{ minRows: 8, maxRows: 20 }"
+						placeholder="Type.Object({&#10;  title: Type.String(),&#10;  score: Type.Number({ minimum: 0, maximum: 1 }),&#10;  tags: Type.Array(Type.String()),&#10;})"
+					></textarea>
+					<nz-alert
+						class="typebox-hint"
+						nzType="info"
+						nzMessage="Self-contained Type.* / t.* definitions are converted locally with no model call. If the snippet references constants or helpers defined elsewhere, the fallback model translates it instead."
+					></nz-alert>
+				</nz-form-control>
+			</nz-form-item>
+		}
+	}
+
+	<nz-form-item>
+		<nz-form-label nzLabelWrap nzSpan="7">Extra instructions</nz-form-label>
+		<nz-form-control nzSpan="17">
+			<input
+				nz-input
+				name="instructions"
+				[(ngModel)]="instructions"
+				placeholder="Optional, e.g. 'keep field names snake_case'"
+			/>
+		</nz-form-control>
+	</nz-form-item>
+</form>

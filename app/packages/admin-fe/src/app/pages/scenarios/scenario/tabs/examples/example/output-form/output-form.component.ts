@@ -8,41 +8,44 @@ import {
 	untracked,
 } from '@angular/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzFormModule } from 'ng-zorro-antd/form';
-import { NzSelectModule } from 'ng-zorro-antd/select';
-import { FormsModule } from '@angular/forms';
-import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
-import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzIconModule } from 'ng-zorro-antd/icon';
-import type { JsonObject, JsonValue } from '@prisma/runtime/library';
-import { Field, schemaFieldTypes } from '../../../../../output-schema.type';
+import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { ControlContainer, NgForm } from '@angular/forms';
+import type { JsonObject, JsonValue } from '@prisma/runtime/library';
 import type { OutputSchema, OutputSchemaObject } from '@be/types/output-schema';
+import { ValueControlComponent } from './value-control/value-control.component';
+import {
+	controlNameFor,
+	defaultValueFor,
+	schemaToValueFields,
+	valueFieldsToJson,
+	type ValueField,
+} from './value-fields';
 
-interface fieldWithValue extends Field {
-	value: JsonValue | undefined;
-	/** the raw schema node this field was built from */
-	schema: OutputSchema;
-	/** schema of a single item, for `array` fields */
-	itemsSchema?: OutputSchema;
-}
-
+/**
+ * The expected-output editor for one example, driven by the scenario's output
+ * schema.
+ *
+ * Laid out like the schema editor it mirrors: one row per field, objects and
+ * arrays as cards that can be folded away, and a coloured rail down the left of
+ * anything nested so it is obvious what belongs to what. The controls
+ * themselves live in {@link ValueControlComponent}.
+ */
 @Component({
 	selector: 'app-output-form',
 	templateUrl: './output-form.component.html',
 	styleUrl: './output-form.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	viewProviders: [{ provide: ControlContainer, useExisting: NgForm }],
+	host: {
+		// Lets the stylesheet tint each nesting level differently.
+		'[attr.data-depth]': 'depth() % 3',
+	},
 	imports: [
 		NzButtonModule,
-		NzFormModule,
-		NzSelectModule,
-		FormsModule,
-		NzInputModule,
-		NzCheckboxModule,
-		NzInputNumberModule,
 		NzIconModule,
+		NzToolTipModule,
+		ValueControlComponent,
 		OutputFormComponent,
 	],
 })
@@ -52,15 +55,25 @@ export class OutputFormComponent {
 	outputJSONChange = output<JsonObject | null>();
 	path = input<string>('');
 	parentName = input<string>('');
+	depth = input<number>(0);
 
-	fields = signal<fieldWithValue[]>([]);
+	fields = signal<ValueField[]>([]);
 
-	schemaFieldTypes = schemaFieldTypes;
+	/**
+	 * Folded-away fields, by name. Keyed by name rather than by object identity
+	 * because the field list is rebuilt whenever a new value arrives from outside.
+	 */
+	private collapsedFields = signal<ReadonlySet<string>>(new Set());
 
-	Infinity = Infinity;
-
-	/** serialized form of the last value we emitted, to ignore our own echo */
+	/** Serialized form of the last value we emitted, to ignore our own echo. */
 	private lastEmitted: string | null = null;
+
+	/**
+	 * Keys of the saved value the schema says nothing about, so they survive a
+	 * pass through this form. Examples outlive the schemas that produced them -
+	 * dropping a key the user cannot even see here would be silent data loss.
+	 */
+	private carriedKeys: JsonObject = {};
 
 	constructor() {
 		effect(() => {
@@ -78,41 +91,97 @@ export class OutputFormComponent {
 		schema: OutputSchemaObject | null | undefined,
 		outputJSON: JsonObject | null | undefined,
 	) {
-		if (!schema) {
-			this.fields.set([]);
-			return;
-		}
-
-		const schemaProps: Record<string, OutputSchema> =
-			schema.properties || {};
-		const schemaRequired = schema.required || [];
-
-		this.fields.set(
-			Object.entries(schemaProps).map(([key, value]) => {
-				const required = schemaRequired.includes(key);
-				let v: JsonValue | undefined = undefined;
-				if (outputJSON && key in outputJSON) {
-					v = outputJSON[key] as JsonValue;
-				} else if (required) {
-					v = this.defaultValueFor(value);
-				}
-				return {
-					name: key,
-					type: value.type,
-					min: 'min' in value ? value.min : undefined,
-					max: 'max' in value ? value.max : undefined,
-					properties:
-						'properties' in value ? value.properties : undefined,
-					required,
-					items: 'items' in value ? value.items : undefined,
-					itemsSchema: 'items' in value ? value.items : undefined,
-					enum: 'enum' in value ? value.enum : undefined,
-					value: v,
-					schema: value,
-				} satisfies fieldWithValue;
-			}),
+		const { fields, carriedKeys } = schemaToValueFields(
+			schema,
+			outputJSON,
+			this.path(),
 		);
+		this.carriedKeys = carriedKeys;
+		this.fields.set(fields);
 	}
+
+	// --- folding ------------------------------------------------------------
+
+	/** Objects and arrays get a card with a body that can be folded away. */
+	isBranch(field: ValueField) {
+		return field.kind === 'object' || field.kind === 'array';
+	}
+
+	isCollapsed(field: ValueField) {
+		return this.collapsedFields().has(field.name);
+	}
+
+	toggleCollapsed(field: ValueField) {
+		this.collapsedFields.update((collapsed) => {
+			const next = new Set(collapsed);
+			if (!next.delete(field.name)) next.add(field.name);
+			return next;
+		});
+	}
+
+	/** What a folded card says it is hiding. */
+	summary(field: ValueField) {
+		if (field.kind === 'array') {
+			const count = this.arrayItems(field).length;
+			return `${count} ${count === 1 ? 'item' : 'items'}`;
+		}
+		const count = Object.keys(field.objectSchema?.properties ?? {}).length;
+		return `${count} ${count === 1 ? 'field' : 'fields'}`;
+	}
+
+	// --- null / not set -----------------------------------------------------
+
+	isNull(field: ValueField) {
+		return field.value === null;
+	}
+
+	/**
+	 * Whether to offer the null toggle. Also offered on a field the schema does
+	 * not call nullable but whose saved value *is* null - schemas get edited after
+	 * examples are written, and without this there would be no way back to a
+	 * value.
+	 */
+	canBeNull(field: ValueField) {
+		return field.nullable || field.value === null;
+	}
+
+	nullTooltip(field: ValueField) {
+		if (!this.isNull(field)) return 'Set this field to null';
+		return field.nullable
+			? 'Give this field a value again'
+			: 'The schema does not mark this field nullable. Give it a value, or mark it nullable in the scenario config.';
+	}
+
+	isSet(field: ValueField) {
+		return field.value !== undefined;
+	}
+
+	/**
+	 * `null` and "not set" are different answers: null is a value the output
+	 * carries, not-set leaves the key out of the JSON entirely.
+	 */
+	toggleNull(field: ValueField) {
+		if (field.value === null) {
+			field.value = field.stash ?? this.defaultValueFor(field.schema);
+		} else {
+			if (field.value !== undefined) field.stash = field.value;
+			field.value = null;
+		}
+		this.emitSchemaChange();
+	}
+
+	clearValue(field: ValueField) {
+		if (field.value !== undefined) field.stash = field.value;
+		field.value = undefined;
+		this.emitSchemaChange();
+	}
+
+	onValueChange(field: ValueField, value: JsonValue | undefined) {
+		field.value = value;
+		this.emitSchemaChange();
+	}
+
+	// --- nested values ------------------------------------------------------
 
 	emitSchemaChange() {
 		const json = this.fieldsToJSONData();
@@ -120,8 +189,8 @@ export class OutputFormComponent {
 		this.outputJSONChange.emit(json);
 	}
 
-	/** a nested object/array child produced a new value for `field` */
-	onNestedChange(field: fieldWithValue, value: JsonObject | null) {
+	/** A nested object/array child produced a new value for `field`. */
+	onNestedChange(field: ValueField, value: JsonObject | null) {
 		field.value = value;
 		this.emitSchemaChange();
 	}
@@ -132,19 +201,11 @@ export class OutputFormComponent {
 			: null;
 	}
 
-	asObjectSchema(
-		schema: OutputSchema | undefined,
-	): OutputSchemaObject | null {
-		return schema && schema.type === 'object'
-			? (schema as OutputSchemaObject)
-			: null;
-	}
-
-	arrayItems(field: fieldWithValue): JsonValue[] {
+	arrayItems(field: ValueField): JsonValue[] {
 		return Array.isArray(field.value) ? (field.value as JsonValue[]) : [];
 	}
 
-	addArrayItem(field: fieldWithValue) {
+	addArrayItem(field: ValueField) {
 		const items = [...this.arrayItems(field)];
 		items.push(
 			field.itemsSchema
@@ -155,67 +216,34 @@ export class OutputFormComponent {
 		this.emitSchemaChange();
 	}
 
-	removeArrayItem(field: fieldWithValue, index: number) {
+	removeArrayItem(field: ValueField, index: number) {
 		field.value = this.arrayItems(field).filter((_, i) => i !== index);
 		this.emitSchemaChange();
 	}
 
-	setArrayItem(field: fieldWithValue, index: number, value: JsonValue) {
+	setArrayItem(
+		field: ValueField,
+		index: number,
+		value: JsonValue | undefined,
+	) {
 		const items = [...this.arrayItems(field)];
-		items[index] = value;
+		// An array has no "absent" slot: clearing an item leaves a null behind,
+		// and the item's own delete button is how you get rid of it entirely.
+		items[index] = value === undefined ? null : value;
 		field.value = items;
 		this.emitSchemaChange();
 	}
 
-	/** unique-per-nesting-level control name, so nested forms don't collide */
-	controlName(field: fieldWithValue, suffix: string | number = ''): string {
-		return `${this.path()}_${field.name}${suffix === '' ? '' : `_${suffix}`}`.replace(
-			/[.\s]/g,
-			'_',
-		);
+	/** Unique-per-nesting-level control name, so nested forms don't collide. */
+	controlName(name: string, suffix: string | number = ''): string {
+		return controlNameFor(this.path(), name, suffix);
 	}
 
-	private defaultValueFor(schema: OutputSchema, depth = 0): JsonValue {
-		if ('enum' in schema && schema.enum?.length) {
-			return schema.enum[0] ?? null;
-		}
-		switch (schema.type) {
-			case 'string':
-				return '';
-			case 'number':
-			case 'integer':
-				return 0;
-			case 'boolean':
-				return false;
-			case 'array':
-				return [];
-			case 'object': {
-				// seed the same required defaults the nested form displays, so
-				// an untouched nested object still serializes to what is shown
-				const properties = schema.properties || {};
-				const required = schema.required || [];
-				if (depth >= 10) return {};
-				return required.reduce((acc, key) => {
-					const property = properties[key];
-					if (property) {
-						acc[key] = this.defaultValueFor(property, depth + 1);
-					}
-					return acc;
-				}, {} as JsonObject);
-			}
-			default:
-				return null;
-		}
+	private defaultValueFor(schema: OutputSchema): JsonValue {
+		return defaultValueFor(schema);
 	}
 
 	private fieldsToJSONData(): JsonObject {
-		return this.fields().reduce((acc, field) => {
-			// `value` already holds the nested object/array built by the child
-			// component, so there is nothing to recurse into here
-			if (field.value !== undefined) {
-				acc[field.name] = field.value;
-			}
-			return acc;
-		}, {} as JsonObject);
+		return valueFieldsToJson(this.fields(), this.carriedKeys);
 	}
 }

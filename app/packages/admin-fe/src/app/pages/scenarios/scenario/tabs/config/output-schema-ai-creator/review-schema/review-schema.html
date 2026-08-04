@@ -1,0 +1,34 @@
+@if (!hasProperties()) {
+	<nz-alert
+		class="review-alert"
+		nzType="warning"
+		nzMessage="The derived schema has no properties. Try a richer sample."
+		nzShowIcon
+	></nz-alert>
+}
+@if (convertedLocally()) {
+	<nz-alert
+		class="review-alert"
+		nzType="success"
+		nzMessage="Converted directly from the TypeBox definition - no model was involved."
+		nzShowIcon
+	></nz-alert>
+}
+@if (repaired()) {
+	<nz-alert
+		class="review-alert"
+		nzType="info"
+		nzMessage="The model needed one correction round-trip. Double-check the result."
+		nzShowIcon
+	></nz-alert>
+}
+@if (hadPreviousSchema()) {
+	<nz-alert
+		class="review-alert"
+		nzType="warning"
+		nzMessage="Applying this will replace the schema currently in the editor. Nothing is saved until you press Submit."
+		nzShowIcon
+	></nz-alert>
+}
+
+<pre class="schema-preview">{{ schemaJson() }}</pre>

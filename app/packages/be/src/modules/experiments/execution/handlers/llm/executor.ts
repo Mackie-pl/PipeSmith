@@ -1,4 +1,4 @@
-import { OutputSchema } from "@be/types/output-schema";
+import { OutputSchema, toJsonSchema } from "@be/types/output-schema";
 import {
 	ExecutionContext,
 	HandlerInput,
@@ -13,10 +13,17 @@ import {
 	CompletionUsage,
 } from "openai/resources/index";
 import { getDecryptedKey } from "@be/modules/inference/keys/service";
-import { clearBaseUrl, parseJSONResponse } from "@be/helpers";
+import { buildProviderApiUrl, parseJSONResponse } from "@be/helpers";
 import { getRunCost } from "@be/modules/experiments/cost-calculator";
 import { ExampleGenSchema } from "./types";
 import { Value } from "@sinclair/typebox/value";
+import {
+	buildAttachmentContentParts,
+	redactAttachmentData,
+	type LLMAttachment,
+	type SkippedAttachment,
+} from "./attachments";
+import type { LLMHandlerConfig } from "@be/types/handler.config";
 
 export const executeLLMRequestForEval = async (params: {
 	provider: NonNullable<HandlerInput["model"]>["variant"]["provider"];
@@ -64,6 +71,8 @@ export const executeLLMRequest = async (params: {
 	outputSchemaType?: InputOutputType;
 	context: Pick<ExecutionContext, "cancellationToken">;
 	stop?: string[];
+	attachments?: LLMAttachment[];
+	imageDetail?: LLMHandlerConfig["imageDetail"];
 }): Promise<{
 	success: boolean;
 	data?: unknown;
@@ -71,6 +80,8 @@ export const executeLLMRequest = async (params: {
 	costNano?: bigint;
 	error?: string;
 	llmRequest?: SerializableChatCompletionParams;
+	attachmentsSent?: number;
+	skippedAttachments?: SkippedAttachment[];
 }> => {
 	const {
 		provider,
@@ -83,6 +94,8 @@ export const executeLLMRequest = async (params: {
 		// structuredOutput,
 		outputSchema,
 		context,
+		attachments,
+		imageDetail,
 	} = params;
 
 	console.log("Executing LLM request", params);
@@ -96,6 +109,25 @@ export const executeLLMRequest = async (params: {
 			);
 		}
 
+		// Turn images/PDFs into multimodal content parts (standard LLM path)
+		const { parts: attachmentParts, skipped: skippedAttachments } =
+			attachments?.length
+				? await buildAttachmentContentParts(attachments, {
+						imageDetail,
+						signal: context.cancellationToken.signal,
+					})
+				: { parts: [], skipped: [] as SkippedAttachment[] };
+
+		const userContent: ChatCompletionUserMessageParam["content"] =
+			attachmentParts.length > 0
+				? [
+						...(userPrompt
+							? [{ type: "text" as const, text: userPrompt }]
+							: []),
+						...attachmentParts,
+					]
+				: userPrompt;
+
 		// Prepare request body
 		const messages: (
 			| ChatCompletionSystemMessageParam
@@ -105,7 +137,7 @@ export const executeLLMRequest = async (params: {
 			...(systemPrompt
 				? [{ role: "system" as const, content: systemPrompt }]
 				: []),
-			{ role: "user" as const, content: userPrompt },
+			{ role: "user" as const, content: userContent },
 		];
 
 		const requestBody: SerializableChatCompletionParams = {
@@ -137,11 +169,14 @@ export const executeLLMRequest = async (params: {
 				json_schema: {
 					name: "schema",
 					strict: true,
-					schema,
+					// `nullable`/`min`/`max` are ours; providers want standard
+					// JSON Schema.
+					schema: toJsonSchema(schema),
 				},
 			};
 		}
-		console.log("Request body: ", requestBody);
+		// Never log the inlined file bytes
+		console.log("Request body: ", redactAttachmentData(requestBody));
 
 		const headers: Record<string, string> = {
 			"Content-Type": "application/json",
@@ -155,10 +190,14 @@ export const executeLLMRequest = async (params: {
 			throw new Error(`Provider ${provider.name} has no base URL`);
 		}
 
-		const baseUrl = clearBaseUrl(provider.baseUrl);
+		const url = buildProviderApiUrl(
+			provider.baseUrl,
+			"/chat/completions",
+			provider.apiPathPrefix,
+		);
 
 		// Make API request
-		const response = await fetch(`${baseUrl}/v1/chat/completions`, {
+		const response = await fetch(url, {
 			method: "POST",
 			headers,
 			body: JSON.stringify(requestBody),
@@ -213,7 +252,10 @@ export const executeLLMRequest = async (params: {
 			data,
 			tokens,
 			costNano,
-			llmRequest: requestBody,
+			// stored with the run step - keep the shape, drop the base64 payloads
+			llmRequest: redactAttachmentData(requestBody),
+			attachmentsSent: attachmentParts.length,
+			skippedAttachments,
 		};
 	} catch (error) {
 		return {

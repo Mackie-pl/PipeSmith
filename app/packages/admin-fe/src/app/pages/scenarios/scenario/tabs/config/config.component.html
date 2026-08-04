@@ -14,6 +14,38 @@
 			/>
 		</nz-form-control>
 	</nz-form-item>
+	@if (schemaInvalid()) {
+		<nz-alert
+			class="schema-invalid-alert"
+			nzType="warning"
+			nzShowIcon
+			nzMessage="This scenario's output schema is stored but cannot be parsed"
+			[nzDescription]="schemaProblemsTpl"
+		></nz-alert>
+		<ng-template #schemaProblemsTpl>
+			<p>
+				Nothing downstream will use it until it is fixed — runs will not
+				validate against it. Saving this form overwrites the stored schema
+				with whatever the editor below currently shows.
+			</p>
+			<ul class="schema-problems">
+				@for (problem of schemaProblems(); track $index) {
+					<li>
+						<code>{{ problem.path }}</code> — {{ problem.message }}
+					</li>
+				}
+			</ul>
+		</ng-template>
+	}
+	@if (schemaNormalized()) {
+		<nz-alert
+			class="schema-invalid-alert"
+			nzType="info"
+			nzShowIcon
+			nzMessage="This schema was written as plain JSON Schema and has been converted"
+			nzDescription="The editors below show the equivalent in this app's schema format — unions like `X | null` become `nullable`, and `minimum`/`maximum` become `min`/`max`. Nothing is stored until you press Submit."
+		></nz-alert>
+	}
 	@if (!defineOutputSchema()) {
 		<nz-form-item>
 			<nz-form-label [nzSpan]="5">Define output schema</nz-form-label>
@@ -55,6 +87,7 @@
 							<nz-radio-group
 								name="entryMode"
 								[(ngModel)]="jsonSchemaEntryMode"
+								(ngModelChange)="schemaJsonError.set(null)"
 								appRadioGroupPref="formVsJSON"
 								[defaultValue]="'JSON'"
 							>
@@ -67,21 +100,53 @@
 							</nz-radio-group>
 						</nz-form-control>
 					</nz-form-item>
+					<nz-form-item>
+						<nz-form-label [nzSpan]="5"
+							>Generate with AI</nz-form-label
+						>
+						<nz-form-control [nzSpan]="12">
+							<button
+								nz-button
+								type="button"
+								nzType="primary"
+								class="ai"
+								[nzLoading]="aiBusy()"
+								(click)="deriveSchemaWithAI()"
+							>
+								<nz-icon nzType="star" nzTheme="fill" />
+								Derive schema from data
+							</button>
+						</nz-form-control>
+					</nz-form-item>
 					@let eo = expectedOutput();
-					@if (isOutputSchemaObject(eo)) {
+					@for (key of [schemaEditorKey()]; track key) {
 						@if (jsonSchemaEntryMode() === "FORM") {
-							<app-output-schema-form
-								[outputSchemaJSON]="eo"
-								(outputSchemaJSONChange)="
-									expectedOutput.set($event)
-								"
-							></app-output-schema-form>
+							@if (isOutputSchemaObject(eo)) {
+								<app-output-schema-form
+									[outputSchemaJSON]="eo"
+									(outputSchemaJSONChange)="
+										expectedOutput.set($event)
+									"
+								></app-output-schema-form>
+							} @else {
+								<nz-form-item>
+									<nz-form-control [nzSpan]="12" [nzOffset]="5">
+										<span class="schema-hint">
+											This schema is not an object, so it
+											cannot be edited as a form. Switch to
+											raw JSON.
+										</span>
+									</nz-form-control>
+								</nz-form-item>
+							}
 						} @else if (jsonSchemaEntryMode() === "JSON") {
+							<!-- Rendered regardless of the schema's shape: gating
+							this on the value it emits would destroy the editor
+							mid-edit. -->
 							<app-output-schema-json-code-editor
 								[outputSchema]="eo"
-								(outputSchemaChange)="
-									expectedOutput.set($event)
-								"
+								(outputSchemaChange)="expectedOutput.set($event)"
+								(parseErrorChange)="schemaJsonError.set($event)"
 							></app-output-schema-json-code-editor>
 						}
 					}
@@ -154,7 +219,11 @@
 			[nzXs]="{ span: 24, offset: 0 }"
 			[nzSm]="{ span: 16, offset: 8 }"
 		>
-			<button nz-button nzType="primary" [disabled]="!myForm.valid">
+			<button
+				nz-button
+				nzType="primary"
+				[disabled]="!myForm.valid || !!schemaJsonError()"
+			>
 				Submit
 			</button>
 		</nz-form-control>

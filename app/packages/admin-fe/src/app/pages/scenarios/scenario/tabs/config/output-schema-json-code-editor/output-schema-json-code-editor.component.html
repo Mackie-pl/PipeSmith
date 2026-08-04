@@ -32,6 +32,13 @@
 			<nz-resize-handles></nz-resize-handles>
 		</div>
 
+		@if (parseError(); as error) {
+			<div class="parse-error">
+				Invalid JSON — the last valid schema is kept until this is fixed.
+				({{ error }})
+			</div>
+		}
+
 		<!-- @if (editorErrors().length > 0) {
 			<div class="editor-errors" style="margin-top: 8px;">
 				@for (error of editorErrors(); track error) {

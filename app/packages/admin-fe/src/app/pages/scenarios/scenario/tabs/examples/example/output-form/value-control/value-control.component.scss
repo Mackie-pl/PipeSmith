@@ -1,0 +1,33 @@
+:host {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	width: 100%;
+}
+
+/* One column of controls, whatever the editor: the eye should be able to run
+   down the form without the left edge of the inputs moving. */
+.control {
+	flex: 1 1 220px;
+	min-width: 0;
+	width: 100%;
+}
+
+/* Numbers and booleans look wrong stretched across the whole column. */
+.control--narrow {
+	flex: 0 0 auto;
+	width: auto;
+	min-width: 140px;
+}
+
+nz-date-picker,
+nz-time-picker {
+	width: 100%;
+}
+
+.unreadable {
+	flex: 1 1 100%;
+	color: #d46b08;
+	font-size: 12px;
+}

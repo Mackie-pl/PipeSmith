@@ -59,10 +59,14 @@ export interface HandlerInput {
 		variant: {
 			id: number;
 			providerId: number;
+			/** e.g. ["text", "image", "file"] - only meaningful when set */
+			inputModalities?: string[];
+			inputModalitiesSet?: boolean;
 			provider: {
 				id: number;
 				name: string;
 				baseUrl: string | null;
+				apiPathPrefix?: string | null;
 				isOpenAICompatible: boolean;
 				keys: {
 					id: number;
@@ -217,7 +221,8 @@ interface ResponseFormat {
 	json_schema: {
 		name: string;
 		strict: true;
-		schema: OutputSchema;
+		/** Plain JSON Schema, not our dialect - see `toJsonSchema`. */
+		schema: Record<string, unknown>;
 	};
 }
 

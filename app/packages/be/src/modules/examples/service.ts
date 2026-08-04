@@ -7,9 +7,8 @@ import { notEmpty } from "@be/helpers";
 import { prisma } from "../../db/db";
 import { exampleInputCharsCount } from "@db/helpers/example-chars-count";
 import { Prisma } from "../../../generated/prisma_client";
-import { Value } from "@sinclair/typebox/value";
 import { clearAndValidateEnumValues, getOnlyEnumValues } from "./helpers/enum";
-import { OutputSchema } from "@be/types/output-schema";
+import { asOutputSchema } from "@be/types/output-schema-sanitize";
 import { fileStorageService } from "../files/service";
 import { MyError } from "../../error-handling";
 
@@ -164,12 +163,11 @@ export const importExamples = async (
 		throw new Error("Scenario not found");
 	}
 
-	const expectedOutputSchema = Value.Check(
-		OutputSchema,
-		scenario.expectedOutputSchema,
-	)
-		? scenario.expectedOutputSchema
-		: undefined;
+	// Converted rather than checked: a scenario whose schema is stored as plain
+	// JSON Schema still has a usable schema, and dropping it here meant an import
+	// silently stopped validating enum values against it.
+	const expectedOutputSchema =
+		asOutputSchema(scenario.expectedOutputSchema) ?? undefined;
 
 	const mappingRaw = body.options?.mapping ?? [
 		{ isInput: true, fieldName: "text" },

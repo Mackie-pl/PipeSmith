@@ -1,0 +1,29 @@
+.full-width {
+	width: 100%;
+}
+
+.examples-list {
+	max-height: 280px;
+	overflow-y: auto;
+}
+
+.example-id {
+	display: inline-block;
+	min-width: 56px;
+	color: rgba(0, 0, 0, 0.45);
+}
+
+.example-preview {
+	font-family: 'Fira Code', Consolas, monospace;
+	font-size: 12px;
+	word-break: break-all;
+}
+
+.code-input {
+	font-family: 'Fira Code', Consolas, monospace;
+	font-size: 12px;
+}
+
+.typebox-hint {
+	margin-top: 8px;
+}

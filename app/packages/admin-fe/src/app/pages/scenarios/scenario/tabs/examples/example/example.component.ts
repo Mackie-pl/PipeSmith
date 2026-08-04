@@ -32,17 +32,16 @@ import {
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import type { OutputSchema } from '@be/types/output-schema';
+import { asOutputSchema } from '@be/types/output-schema-sanitize';
 import { TagsMultiStringInput } from '@admin/shared/components/tags-multi-string-input/tags-multi-string-input';
 import { NzUploadFile, NzUploadModule } from 'ng-zorro-antd/upload';
 import { EdenConfigService } from '@admin/shared/eden.config';
 
-const ALLOWED_ASSET_MIME_TYPES = [
-	'image/png',
-	'image/jpeg',
-	'image/webp',
-	'image/gif',
-	'application/pdf',
-];
+import {
+	ALLOWED_ASSET_MIME_TYPES,
+	isSupportedAssetMimeType,
+} from '@be/types/attachments';
+
 const MAX_ASSET_SIZE_BYTES = 20 * 1024 * 1024;
 
 @Component({
@@ -114,10 +113,18 @@ export class ExampleComponent {
 		);
 	});
 
+	/**
+	 * The scenario's schema, in the dialect, for the editors below.
+	 *
+	 * Normalized rather than used as stored: a scenario may hold plain JSON
+	 * Schema (TypeBox output, an `anyOf` union), and both the form and the JSON
+	 * editor read `type` off every node. Without this they fall back to "string"
+	 * for anything they do not recognise, which is how a nullable integer came to
+	 * be linted as a string.
+	 */
 	expectedOutputSchema = computed(() => {
-		const JSONVal = this.scenario()?.expectedOutputSchema;
-		console.log('JSONVal', JSONVal, isOutputSchemaObject(JSONVal));
-		return isOutputSchemaObject(JSONVal) ? JSONVal : null;
+		const schema = asOutputSchema(this.scenario()?.expectedOutputSchema);
+		return schema && isOutputSchemaObject(schema) ? schema : null;
 	});
 
 	private scenarioService = inject(ScenariosService);
@@ -202,7 +209,7 @@ export class ExampleComponent {
 		const raw = (file as NzUploadFile & { originFileObj?: File })
 			.originFileObj as File | undefined;
 		const actualFile = raw ?? (file as unknown as File);
-		if (!ALLOWED_ASSET_MIME_TYPES.includes(actualFile.type)) {
+		if (!isSupportedAssetMimeType(actualFile.type)) {
 			this.messages.error(
 				`${actualFile.name}: only images (PNG, JPEG, WEBP, GIF) and PDF files are supported`,
 			);

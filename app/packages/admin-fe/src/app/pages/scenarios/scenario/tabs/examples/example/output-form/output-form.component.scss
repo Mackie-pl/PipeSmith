@@ -1,40 +1,269 @@
-nz-select {
-	width: 100%;
-	min-width: 100px;
+:host {
+	display: block;
+
+	/* Tinted per nesting level (data-depth is set by the component host), so a
+	   value three objects deep still reads as belonging somewhere. */
+	--rail: #6b9de8;
+	--card-border: #c3d6f5;
 }
 
-.nested-schema {
-	margin: 12px;
-	padding-top: 12px;
-	background-color: rgba(255, 255, 255, 0.1);
-	border: 1px solid #ccc;
+:host([data-depth="1"]) {
+	--rail: #4aa38c;
+	--card-border: #b6ddd1;
 }
 
-nz-form-item {
+:host([data-depth="2"]) {
+	--rail: #d0913f;
+	--card-border: #ecd5ac;
+}
+
+/* Width of the chevron gutter, so names line up at every level. */
+$gutter: 20px;
+$row-padding: 8px;
+/* The label column. Fixed, so every control starts at the same x. */
+$label-width: 190px;
+
+.field + .field {
+	margin-top: 4px;
+}
+
+/* An object or array is one card: its header and its contents share a border,
+   so the nesting reads as "these belong to the name above". */
+.field--branch {
+	border: 1px solid var(--card-border);
+	border-radius: 6px;
+	background: rgba(255, 255, 255, 0.4);
+}
+
+.field__row {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 6px $row-padding;
+	min-height: 40px;
+}
+
+.field--branch > .field__row {
 	align-items: center;
-}
-[nz-checkbox] {
-	margin-left: 12px;
+	background: rgba(255, 255, 255, 0.75);
+	border-radius: 5px 5px 0 0;
 }
 
-.array-field {
+.field__toggle {
+	flex: none;
+	width: $gutter;
+	height: $gutter;
+	margin-top: 4px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	border-radius: 3px;
+	background: none;
+	color: rgba(0, 0, 0, 0.55);
+	cursor: pointer;
+
+	&:hover {
+		background: rgba(0, 0, 0, 0.06);
+		color: rgba(0, 0, 0, 0.85);
+	}
+}
+
+.field__toggle--empty {
+	cursor: default;
+
+	&:hover {
+		background: none;
+	}
+}
+
+.field__label {
+	flex: 0 0 $label-width;
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-	width: 100%;
+	gap: 1px;
+	padding-top: 5px;
+	min-width: 0;
 }
 
-.array-item {
+.field--branch .field__label {
+	padding-top: 0;
+}
+
+.field__name {
+	font-weight: 500;
+	color: rgba(0, 0, 0, 0.85);
+	word-break: break-word;
+}
+
+.field__required {
+	margin-left: 2px;
+	color: #ff4d4f;
+	cursor: help;
+}
+
+/* The schema's own description, which is what the model was told to produce -
+   worth reading while filling the value in. */
+.field__description {
+	color: rgba(0, 0, 0, 0.45);
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+.field__value {
+	flex: 1 1 auto;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.field__null {
+	padding: 2px 8px;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.04);
+	color: rgba(0, 0, 0, 0.45);
+	font-family: monospace;
+	font-size: 13px;
+}
+
+.field__summary {
+	border: 0;
+	padding: 0;
+	background: none;
+	cursor: pointer;
+	color: rgba(0, 0, 0, 0.45);
+	font-size: 12px;
+	font-style: italic;
+
+	&:hover {
+		color: rgba(0, 0, 0, 0.75);
+	}
+}
+
+.field__actions {
+	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 4px;
+	padding-top: 3px;
+}
 
-	> *:first-child {
-		flex: 1 1 auto;
-		min-width: 0;
-	}
+.field--branch .field__actions {
+	padding-top: 0;
+}
 
-	.nested-schema {
-		margin: 0;
+/* Toggles the value between "null" and a real one. A chip rather than an icon:
+   null is a value, and the row should say so in words. */
+.field__chip {
+	padding: 1px 8px;
+	border: 1px solid #d9d9d9;
+	border-radius: 10px;
+	background: #fff;
+	color: rgba(0, 0, 0, 0.45);
+	font-family: monospace;
+	font-size: 12px;
+	line-height: 18px;
+	cursor: pointer;
+
+	&:hover {
+		border-color: #1677ff;
+		color: #1677ff;
 	}
+}
+
+.field__chip--on {
+	border-color: #1677ff;
+	background: #e6f4ff;
+	color: #1677ff;
+}
+
+/* Null, but the schema never said it could be: worth noticing. */
+.field__chip--on.field__chip--off-schema {
+	border-color: #faad14;
+	background: #fffbe6;
+	color: #d46b08;
+}
+
+.field__unset {
+	color: rgba(0, 0, 0, 0.35);
+	font-size: 12px;
+	font-style: italic;
+	cursor: help;
+	white-space: nowrap;
+}
+
+.field__icon {
+	position: relative;
+	flex: none;
+	width: 24px;
+	height: 24px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: none;
+	cursor: pointer;
+	color: rgba(0, 0, 0, 0.35);
+
+	&:hover {
+		background: rgba(0, 0, 0, 0.06);
+		color: #1677ff;
+	}
+}
+
+.field__icon--danger:hover {
+	background: rgba(255, 77, 79, 0.1);
+	color: #ff4d4f;
+}
+
+/* The rail continues the chevron downwards and visually brackets the contents
+   under their parent's row. */
+.field__children {
+	margin: 0 $row-padding 8px ($row-padding + $gutter * 0.5 - 1px);
+	padding: 6px 0 0 14px;
+	border-left: 2px solid var(--rail);
+}
+
+.item {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 2px 0;
+}
+
+.item + .item {
+	margin-top: 4px;
+}
+
+.item__index {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	margin-top: 3px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.05);
+	color: rgba(0, 0, 0, 0.45);
+	font-size: 11px;
+}
+
+.item__value {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.item__add {
+	margin-top: 6px;
+}
+
+.empty {
+	margin: 0;
+	padding: 8px 0;
+	color: rgba(0, 0, 0, 0.45);
+	font-size: 13px;
 }

@@ -6,6 +6,7 @@ import * as ExamplesModel from "./model";
 import { t } from "elysia";
 import { TAny } from "@sinclair/typebox";
 import { ExampleGenSchema } from "../experiments/execution/handlers/llm/types";
+import { asOutputSchema } from "@be/types/output-schema-sanitize";
 
 export const generateExamples = async (
 	data: ExamplesModel.generateExamplesBody,
@@ -26,7 +27,14 @@ export const generateExamples = async (
 		throw new Error("Cost profile not found for the given model variant");
 	}
 
-	const example_expected_output_schema = scenario.expectedOutputSchema;
+	// `getScenario` returns the stored schema as-is now (it used to substitute
+	// null for anything unparseable, which hid invalid schemas entirely), so the
+	// check belongs here - this function needs a *usable* schema, not merely a
+	// present one. A schema stored as plain JSON Schema is usable too, and is
+	// converted rather than treated as no schema at all.
+	const example_expected_output_schema = asOutputSchema(
+		scenario.expectedOutputSchema,
+	);
 
 	let gen_expected_output_schema: unknown = t.String();
 	if (

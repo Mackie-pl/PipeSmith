@@ -9,27 +9,38 @@ import {
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-// import {
-// 	Field,
-// 	OutputSchema,
-// 	OutputSchemaObject,
-// 	OutputSchemaType,
-// 	schemaFieldTypes,
-// } from '../../../../output-schema.type';
 import { FormsModule } from '@angular/forms';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
+import { NzIconModule } from 'ng-zorro-antd/icon';
+import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
+import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
+import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import type { OutputSchema, OutputSchemaObject } from '@be/types/output-schema';
 import {
 	Field,
 	schemaFieldTypes,
 } from '@admin/pages/scenarios/output-schema.type';
+import {
+	blankSchema,
+	branchSchema,
+	constraintsFor,
+	fieldsToSchema,
+	schemaToFields,
+	type ConstraintDef,
+} from './schema-fields';
+
+export type { ConstraintDef, ConstraintKind } from './schema-fields';
 
 @Component({
 	selector: 'app-output-schema-form',
 	templateUrl: './output-schema-form.component.html',
 	styleUrl: './output-schema-form.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
+	host: {
+		// Lets the stylesheet tint each nesting level differently.
+		'[attr.data-depth]': 'depth() % 3',
+	},
 	imports: [
 		NzButtonModule,
 		NzFormModule,
@@ -37,66 +48,158 @@ import {
 		FormsModule,
 		NzInputModule,
 		NzCheckboxModule,
+		NzIconModule,
+		NzInputNumberModule,
+		NzPopconfirmModule,
+		NzToolTipModule,
 		OutputSchemaFormComponent,
 	],
 })
 export class OutputSchemaFormComponent {
-	outputSchemaJSON = input<OutputSchemaObject | Field | null>();
+	outputSchemaJSON = input<OutputSchemaObject | null>();
 	outputSchemaJSONChange = output<OutputSchemaObject | null>();
 	path = input<string>('');
 	parentName = input<string>('');
+	depth = input<number>(0);
 
 	fields = signal<Field[]>([]);
 
 	schemaFieldTypes = schemaFieldTypes;
 
+	/** `-Infinity` is not addressable from a template. */
+	readonly unbounded = Number.MIN_SAFE_INTEGER;
+
+	/** Object fields the user has folded away, tracked by `Field` identity. */
+	private collapsedFields = signal<ReadonlySet<Field>>(new Set());
+
+	/** Fields whose details panel is open. Purely view state - opening or
+	 * closing it never touches the schema. */
+	private detailedFields = signal<ReadonlySet<Field>>(new Set());
+
+	/** Keys of the schema we were handed that belong to it rather than a field. */
+	private carriedRootKeys: Record<string, unknown> = {};
+
+	/**
+	 * The last schema this form emitted. The root binds our output straight back
+	 * into our input, so without this we would rebuild `fields` (and every nested
+	 * form's inputs) on our own keystrokes.
+	 */
+	private lastEmitted: OutputSchemaObject | null = null;
+
 	constructor() {
 		effect(() => {
-			this.schemaToFields(this.outputSchemaJSON());
+			const schema = this.outputSchemaJSON();
+			if (schema && schema === this.lastEmitted) return;
+			this.schemaToFields(schema);
 		});
 	}
 
-	schemaToFields(schema: OutputSchemaObject | Field | null | undefined) {
-		const mapSchemaToField = ([key, value]: [string, OutputSchema]) => ({
-			name: key,
-			type: value.type,
-			min: 'min' in value ? value.min : undefined,
-			max: 'max' in value ? value.max : undefined,
-			maxLength: 'maxLength' in value ? value.maxLength : undefined,
-			minLength: 'minLength' in value ? value.minLength : undefined,
-			enum: 'enum' in value ? value.enum : undefined,
-			properties: 'properties' in value ? value.properties : undefined,
-			required:
-				typeof schemaRequired === 'boolean'
-					? schemaRequired
-					: schemaRequired.includes(key),
-			items: 'items' in value ? value.items : undefined,
-		});
+	/**
+	 * The stable schema handed to this field's nested form. Present for objects
+	 * and for arrays of objects; `undefined` for leaf fields.
+	 */
+	branchOf(field: Field): OutputSchemaObject | undefined {
+		return field.type === 'array' ? field.itemsSchemaObj : field.schemaObj;
+	}
 
+	isCollapsed(field: Field) {
+		return this.collapsedFields().has(field);
+	}
+
+	toggleCollapsed(field: Field) {
+		this.collapsedFields.update((collapsed) => {
+			const next = new Set(collapsed);
+			if (!next.delete(field)) next.add(field);
+			return next;
+		});
+	}
+
+	childCount(field: Field) {
+		const properties =
+			field.type === 'array'
+				? (field.items as OutputSchemaObject | undefined)?.properties
+				: field.properties;
+		return Object.keys(properties ?? {}).length;
+	}
+
+	itemsType(field: Field) {
+		return field.items?.type ?? 'string';
+	}
+
+	// --- details panel -----------------------------------------------------
+
+	detailsOpen(field: Field) {
+		return this.detailedFields().has(field);
+	}
+
+	toggleDetails(field: Field) {
+		this.detailedFields.update((open) => {
+			const next = new Set(open);
+			if (!next.delete(field)) next.add(field);
+			return next;
+		});
+	}
+
+	constraintsFor(field: Field): ConstraintDef[] {
+		return constraintsFor(field.type);
+	}
+
+	/** How many rules are configured, so a closed panel still advertises them. */
+	detailCount(field: Field) {
+		const set = this.constraintsFor(field).filter((def) =>
+			this.isConstraintSet(field, def.key),
+		).length;
+		return set + (field.enum ? 1 : 0);
+	}
+
+	isConstraintSet(field: Field, key: string) {
+		return field.constraints?.[key] !== undefined;
+	}
+
+	constraintValue(field: Field, key: string) {
+		return field.constraints?.[key];
+	}
+
+	setConstraintEnabled(field: Field, def: ConstraintDef, enabled: boolean) {
+		field.constraints ??= {};
+		if (enabled) field.constraints[def.key] = def.initial;
+		else delete field.constraints[def.key];
+		this.emitSchemaChange();
+	}
+
+	setConstraint(field: Field, key: string, value: unknown) {
+		field.constraints ??= {};
+		field.constraints[key] = value;
+		this.emitSchemaChange();
+	}
+
+	/**
+	 * Switching "Allowed values" off keeps the list aside rather than dropping
+	 * it, so an accidental toggle is recoverable.
+	 */
+	setEnumEnabled(field: Field, enabled: boolean) {
+		if (enabled) {
+			field.enum = field.enumStash?.length ? field.enumStash : [''];
+		} else {
+			field.enumStash = field.enum;
+			field.enum = undefined;
+		}
+		this.emitSchemaChange();
+	}
+
+	removeField(field: Field) {
+		this.fields.update((fields) => fields.filter((f) => f !== field));
+		this.emitSchemaChange();
+	}
+
+	schemaToFields(schema: OutputSchemaObject | null | undefined) {
 		if (!schema) {
 			return;
 		}
-		if ('name' in schema && schema.properties) {
-			schema.properties = schema.properties || {};
-			this.fields.set(
-				Object.entries(schema.properties).map(mapSchemaToField),
-			);
-			return;
-		}
-		const schemaObj = schema || {
-			type: 'object',
-			properties: {},
-			required: [],
-		};
-		const schemaProps: Record<string, OutputSchema> =
-			'properties' in schemaObj && schemaObj.properties
-				? schemaObj.properties
-				: {};
-		const schemaRequired =
-			'required' in schemaObj && schemaObj.required
-				? schemaObj.required
-				: [];
-		this.fields.set(Object.entries(schemaProps).map(mapSchemaToField));
+		const { fields, carriedRootKeys } = schemaToFields(schema);
+		this.carriedRootKeys = carriedRootKeys;
+		this.fields.set(fields);
+		this.collapsedFields.set(new Set());
 	}
 
 	addField() {
@@ -127,83 +230,56 @@ export class OutputSchemaFormComponent {
 		}, 100);
 	}
 
-	emitSchemaChange() {
-		const schema = this.fieldsToSchema();
-		console.log('schema', schema);
-		this.outputSchemaJSONChange.emit(schema);
+	/** Switching type has to set up (or tear down) that type's nested editor. */
+	onTypeChange(field: Field) {
+		if (field.type === 'object' && !field.schemaObj) {
+			field.properties ??= {};
+			field.requiredKeys ??= [];
+			field.schemaObj = branchSchema(field.properties, field.requiredKeys);
+		}
+		if (field.type === 'array' && !field.items) {
+			field.items = { type: 'string' };
+		}
+		if (field.type !== 'array') {
+			field.itemsSchemaObj = undefined;
+		}
+		// `pattern` on a number, `minItems` on a string: keep only what still applies.
+		const applicable = new Set(
+			this.constraintsFor(field).map((def) => def.key),
+		);
+		field.constraints = Object.fromEntries(
+			Object.entries(field.constraints ?? {}).filter(([key]) =>
+				applicable.has(key),
+			),
+		);
+		this.emitSchemaChange();
 	}
 
-	private fieldsToSchema(): OutputSchemaObject {
-		const properties: Record<string, OutputSchema> = {};
-		const required: string[] = [];
+	onItemsTypeChange(field: Field, type: OutputSchema['type']) {
+		field.items = blankSchema(type);
+		field.itemsSchemaObj = type === 'object' ? branchSchema({}, []) : undefined;
+		this.emitSchemaChange();
+	}
 
-		this.fields().forEach((field) => {
-			if (!field.name) return;
+	/** Folds a nested form's schema back into the field that owns it. */
+	onBranchChange(field: Field, schema: OutputSchemaObject | null) {
+		if (field.type === 'array') {
+			// Mutated in place so any item-level keys we do not edit survive.
+			const items = field.items as OutputSchemaObject;
+			items.properties = schema?.properties ?? {};
+			if (schema?.required?.length) items.required = schema.required;
+			else delete items.required;
+		} else {
+			field.properties = schema?.properties ?? {};
+			field.requiredKeys = schema?.required ?? [];
+		}
+		this.emitSchemaChange();
+	}
 
-			let schemaField: OutputSchema;
-
-			// Create type-specific schema objects
-			switch (field.type) {
-				case 'number':
-					schemaField = {
-						type: 'number',
-						...(field.min !== undefined && { min: field.min }),
-						...(field.max !== undefined && { max: field.max }),
-					};
-					break;
-				case 'object':
-					schemaField = {
-						type: 'object',
-						properties: field.properties || {},
-						...(field.required && { required: [field.name] }),
-					};
-					break;
-				case 'array':
-					schemaField = {
-						type: 'array',
-						items: field.items || { type: 'string' },
-					};
-					break;
-				case 'string':
-					schemaField = {
-						type: 'string',
-						...(field.minLength !== undefined && {
-							minLength: field.minLength,
-						}),
-						...(field.maxLength !== undefined && {
-							maxLength: field.maxLength,
-						}),
-					};
-					break;
-				case 'boolean':
-					schemaField = { type: 'boolean' };
-					break;
-				// case 'enum':
-				// 	schemaField = {
-				// 		type: 'enum',
-				// 		enum: field.enum || [],
-				// 	};
-				// 	break;
-				default:
-					schemaField = { type: 'string' };
-			}
-
-			if (field.enum) {
-				schemaField.enum = field.enum;
-			}
-
-			properties[field.name] = schemaField;
-
-			if (field.required) {
-				required.push(field.name);
-			}
-		});
-
-		return {
-			type: 'object',
-			properties,
-			required: required.length > 0 ? required : undefined,
-		};
+	emitSchemaChange() {
+		const schema = fieldsToSchema(this.fields(), this.carriedRootKeys);
+		this.lastEmitted = schema;
+		this.outputSchemaJSONChange.emit(schema);
 	}
 
 	addEnumOption(field: Field) {

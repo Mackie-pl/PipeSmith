@@ -1,0 +1,56 @@
+{
+  "events": [
+    {
+      "title": "Odyseja małego bohatera – wydarzenie w stylu greckim",
+      "date_start": "2026-08-01",
+      "date_end": null,
+      "time_start": "12:00",
+      "time_end": "19:00",
+      "venue": "Plaża miejska w Luboniu",
+      "town": "Luboń",
+      "price": { "free": null, "amount_pln": null, "note": null },
+      "age": null,
+      "family_friendly": "true",
+      "tags": [
+        "dzieci:animacje",
+        "warsztaty:mozaika",
+        "warsztaty:plastyczne",
+        "muzyka:taniec",
+        "sport:olimpiada"
+      ],
+      "registration": "",
+      "sub_slots": [
+        { "time": "12:00", "label": "Odyseja małego bohatera", "age": null },
+        { "time": "12:00", "label": "Warsztaty tworzenia mozaiki", "age": null },
+        { "time": "13:00", "label": "Olimpiada grecka", "age": null },
+        {
+          "time": "14:00",
+          "label": "Warsztaty robienia komboloi z greckich koralików",
+          "age": null
+        },
+        {
+          "time": "15:00",
+          "label": "Warsztaty pisania alfabetem greckim",
+          "age": null
+        },
+        { "time": "16:00", "label": "Tworzenie masek teatralnych", "age": null },
+        { "time": "17:00", "label": "Greckie tatuaże", "age": null },
+        {
+          "time": "18:00",
+          "label": "Wspólne wykonanie tańca sirtaki",
+          "age": null
+        },
+        {
+          "time": "19:00",
+          "label": "Animacje taneczne w greckich strojach",
+          "age": null
+        }
+      ],
+      "conditional": "",
+      "container": "",
+      "source_url": "",
+      "is_noise": false
+    }
+  ],
+  "followups": []
+}

@@ -1,0 +1,35 @@
+<nz-steps [nzCurrent]="currentStep()" nzSize="small">
+	<nz-step nzTitle="Source & model"></nz-step>
+	<nz-step nzTitle="Review schema"></nz-step>
+</nz-steps>
+
+@if (errorText(); as error) {
+	<nz-alert
+		class="error-alert"
+		nzType="error"
+		[nzMessage]="error"
+		nzShowIcon
+	></nz-alert>
+}
+
+@switch (currentStep()) {
+	@case (0) {
+		<app-config
+			[scenarioId]="nzModalData.scenarioId"
+			[(model)]="model"
+			[(sourceMode)]="sourceMode"
+			[(rawSample)]="rawSample"
+			[(typeboxSource)]="typeboxSource"
+			[(selectedExampleIds)]="selectedExampleIds"
+			[(instructions)]="instructions"
+		></app-config>
+	}
+	@case (1) {
+		<app-review-schema
+			[schema]="derivedSchema()"
+			[repaired]="repaired()"
+			[convertedLocally]="convertedLocally()"
+			[hadPreviousSchema]="!!nzModalData.currentSchema"
+		></app-review-schema>
+	}
+}

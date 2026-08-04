@@ -1,0 +1,67 @@
+{
+  "events": [
+    {
+      "title": "Letnie półkolonie z Ośrodkiem Kultury — turnus 1",
+      "date_start": "2026-07-13",
+      "date_end": "2026-07-17",
+      "time_start": null,
+      "time_end": null,
+      "venue": "Ośrodek Kultury w Luboniu",
+      "town": "Luboń",
+      "price": {
+        "free": false,
+        "amount_pln": 440,
+        "note": "za tygodniowy turnus za dziecko"
+      },
+      "age": {
+        "min": 7,
+        "max": 11,
+        "label": "od 7 do 11 lat"
+      },
+      "family_friendly": "true",
+      "tags": [
+        "dzieci:półkolonie",
+        "warsztaty:plecionkarstwo",
+        "warsztaty:kulinarne"
+      ],
+      "registration": "Zapisy osobiste od czwartku 11 czerwca 2026 r. od godz. 17.00; www.oklubon.pl",
+      "sub_slots": null,
+      "conditional": "",
+      "container": "Letnie półkolonie z Ośrodkiem Kultury",
+      "source_url": "",
+      "is_noise": false
+    },
+    {
+      "title": "Letnie półkolonie z Ośrodkiem Kultury — turnus 2",
+      "date_start": "2026-07-20",
+      "date_end": "2026-07-24",
+      "time_start": null,
+      "time_end": null,
+      "venue": "Ośrodek Kultury w Luboniu",
+      "town": "Luboń",
+      "price": {
+        "free": false,
+        "amount_pln": 440,
+        "note": "za tygodniowy turnus za dziecko"
+      },
+      "age": {
+        "min": 7,
+        "max": 11,
+        "label": "od 7 do 11 lat"
+      },
+      "family_friendly": "true",
+      "tags": [
+        "dzieci:półkolonie",
+        "warsztaty:plecionkarstwo",
+        "warsztaty:kulinarne"
+      ],
+      "registration": "Zapisy osobiste od czwartku 11 czerwca 2026 r. od godz. 17.00; www.oklubon.pl",
+      "sub_slots": null,
+      "conditional": "",
+      "container": "Letnie półkolonie z Ośrodkiem Kultury",
+      "source_url": "",
+      "is_noise": false
+    }
+  ],
+  "followups": []
+}

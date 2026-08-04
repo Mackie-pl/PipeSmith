@@ -1,0 +1,124 @@
+@switch (kind()) {
+	@case ("enum") {
+		<nz-select
+			class="control"
+			[name]="controlName()"
+			[ngModel]="value()"
+			[required]="required()"
+			[nzAllowClear]="!required()"
+			nzPlaceHolder="Choose a value"
+			(ngModelChange)="onCleared($event)"
+		>
+			@for (option of options(); track $index) {
+				<nz-option
+					[nzValue]="option"
+					[nzLabel]="option === null ? 'null' : option + ''"
+				></nz-option>
+			}
+		</nz-select>
+	}
+	@case ("date") {
+		<nz-date-picker
+			class="control"
+			[name]="controlName()"
+			[ngModel]="dateValue()"
+			[required]="required()"
+			nzFormat="yyyy-MM-dd"
+			nzPlaceHolder="Pick a date"
+			(ngModelChange)="onDatePicked($event)"
+		/>
+	}
+	@case ("time") {
+		<nz-time-picker
+			class="control"
+			[name]="controlName()"
+			[ngModel]="dateValue()"
+			[required]="required()"
+			nzFormat="HH:mm:ss"
+			nzPlaceHolder="Pick a time"
+			(ngModelChange)="onDatePicked($event)"
+		/>
+	}
+	@case ("datetime") {
+		<nz-date-picker
+			class="control"
+			[name]="controlName()"
+			[ngModel]="dateValue()"
+			[required]="required()"
+			[nzShowTime]="{ nzFormat: 'HH:mm:ss' }"
+			nzFormat="yyyy-MM-dd HH:mm:ss"
+			nzPlaceHolder="Pick a date and time"
+			(ngModelChange)="onDatePicked($event)"
+		/>
+	}
+	@case ("number") {
+		<nz-input-number
+			class="control control--narrow"
+			[name]="controlName()"
+			[ngModel]="value()"
+			[required]="required()"
+			[nzMin]="min()"
+			[nzMax]="max()"
+			(ngModelChange)="onCleared($event)"
+		/>
+	}
+	@case ("integer") {
+		<nz-input-number
+			class="control control--narrow"
+			[name]="controlName()"
+			[ngModel]="value()"
+			[required]="required()"
+			[nzMin]="min()"
+			[nzMax]="max()"
+			[nzStep]="1"
+			[nzPrecision]="0"
+			(ngModelChange)="onCleared($event)"
+		/>
+	}
+	@case ("boolean") {
+		<nz-radio-group
+			class="control control--narrow"
+			[name]="controlName()"
+			[ngModel]="value()"
+			[required]="required()"
+			nzButtonStyle="solid"
+			nzSize="small"
+			(ngModelChange)="value.set($event)"
+		>
+			<label nz-radio-button [nzValue]="true">true</label>
+			<label nz-radio-button [nzValue]="false">false</label>
+		</nz-radio-group>
+	}
+	@case ("textarea") {
+		<textarea
+			nz-input
+			class="control"
+			[name]="controlName()"
+			[ngModel]="value()"
+			[required]="required()"
+			[nzAutosize]="{ minRows: 1, maxRows: 8 }"
+			[attr.maxlength]="maxLength() ?? null"
+			(ngModelChange)="value.set($event)"
+		></textarea>
+	}
+	@default {
+		<input
+			nz-input
+			class="control"
+			[name]="controlName()"
+			[type]="inputType()"
+			[ngModel]="value()"
+			[required]="required()"
+			[placeholder]="placeholder()"
+			[attr.maxlength]="maxLength() ?? null"
+			(ngModelChange)="value.set($event)"
+		/>
+	}
+}
+
+@if (unreadable()) {
+	<span class="unreadable" title="Saved as-is until you pick a new value">
+		saved value “{{ unreadable() }}” is not a valid
+		{{ unreadableLabel() }}
+	</span>
+}

@@ -6,6 +6,7 @@ import {
 	effect,
 	output,
 	input,
+	OnDestroy,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NzFormModule } from 'ng-zorro-antd/form';
@@ -17,6 +18,14 @@ import {
 import { NzResizableModule, NzResizeEvent } from 'ng-zorro-antd/resizable';
 import type { JsonValue } from '@prisma/runtime/library';
 import type { OutputSchema } from '@be/types/output-schema';
+import {
+	asOutputSchema,
+	toJsonSchema,
+} from '@be/types/output-schema-sanitize';
+import {
+	registerMonacoJsonSchema,
+	unregisterMonacoJsonSchema,
+} from '@admin/shared/utils/monaco-json-schema';
 
 @Component({
 	selector: 'app-output-json-code-editor',
@@ -25,7 +34,7 @@ import type { OutputSchema } from '@be/types/output-schema';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	imports: [FormsModule, NzFormModule, NzCodeEditorModule, NzResizableModule],
 })
-export class OutputJsonCodeEditorComponent {
+export class OutputJsonCodeEditorComponent implements OnDestroy {
 	outputSchema = input<OutputSchema | null>(null);
 	outputJSON = input<JsonValue | null>(null);
 	outputJSONChange = output<JsonValue | null>();
@@ -55,6 +64,8 @@ export class OutputJsonCodeEditorComponent {
 
 	private isUpdatingFromInput = false;
 	private initialized = false;
+	/** Model URI this editor registered a lint schema for, to drop on destroy. */
+	private registeredModelUri: string | null = null;
 
 	constructor() {
 		// Sync output schema with editor content (only when schema changes externally)
@@ -104,88 +115,51 @@ export class OutputJsonCodeEditorComponent {
 						this.isUpdatingFromInput = false;
 					}, 0);
 				}
+
+				// Latch only once a real value has actually been pushed into the
+				// editor. Setting this unconditionally meant the very first run -
+				// which happens before the example resolves, with outputJSON still
+				// null - permanently disabled the sync, so the value arriving a
+				// moment later never reached Monaco and the editor stayed empty.
+				this.initialized = true;
 			}
-			this.initialized = true;
 		});
 
 		// Watch for outputSchema changes and update editor validation
 		effect(() => {
 			const schema = this.outputSchema();
 			if (schema) {
-				this.currentSchema.set(
-					this.convertOutputSchemaToJsonSchema(schema),
-				);
+				this.currentSchema.set(this.lintSchemaFor(schema));
 				this.updateEditorSchema();
 			}
 		});
 	}
 
-	private convertOutputSchemaToJsonSchema(schema: OutputSchema): any {
-		const jsonSchema: any = {
-			type: this.getJsonSchemaType(schema.type),
-		};
-
-		switch (schema.type) {
-			case 'string':
-				break;
-			case 'boolean':
-				break;
-			case 'number':
-				if (schema.min !== undefined) {
-					jsonSchema.minimum = schema.min;
-				}
-				if (schema.max !== undefined) {
-					jsonSchema.maximum = schema.max;
-				}
-				break;
-			case 'object':
-				jsonSchema.properties = {};
-				if (schema.properties) {
-					for (const [key, value] of Object.entries(
-						schema.properties,
-					)) {
-						jsonSchema.properties[key] =
-							this.convertOutputSchemaToJsonSchema(value);
-					}
-				}
-				if (schema.required && schema.required.length > 0) {
-					jsonSchema.required = schema.required;
-				}
-				jsonSchema.additionalProperties = false;
-				break;
-			case 'array':
-				jsonSchema.items = this.convertOutputSchemaToJsonSchema(
-					schema.items,
-				);
-				break;
+	ngOnDestroy() {
+		if (this.registeredModelUri) {
+			unregisterMonacoJsonSchema(this.registeredModelUri);
+			this.registeredModelUri = null;
 		}
-
-		return jsonSchema;
 	}
 
-	private getJsonSchemaType(type: string): string {
-		switch (type) {
-			case 'number':
-				return 'number';
-			case 'string':
-				return 'string';
-			case 'boolean':
-				return 'boolean';
-			case 'object':
-				return 'object';
-			case 'array':
-				return 'array';
-			default:
-				return 'string';
-		}
+	/**
+	 * The scenario's schema -> what Monaco lints this example's value against.
+	 *
+	 * Both steps matter. `asOutputSchema` accepts a schema stored as plain JSON
+	 * Schema (TypeBox output and its `anyOf` unions, say) instead of reading a
+	 * node it does not understand as a string - which is how `"max": null` under
+	 * an `integer | null` union came to be reported as "Expected string".
+	 * `toJsonSchema` then translates the dialect back out, so the value the model
+	 * is asked for and the value this editor calls valid are the same set.
+	 */
+	private lintSchemaFor(schema: OutputSchema | null): unknown {
+		const normalized = asOutputSchema(schema);
+		return normalized ? toJsonSchema(normalized) : this.createDynamicSchema();
 	}
 
 	private updateEditorSchema() {
 		const editor = this.outputSchemaJSONEditor();
 		if (editor && (window as any).monaco && this.currentSchema()) {
-			const monaco = (window as any).monaco;
-			const schema = this.currentSchema();
-
 			// Get the model URI for this specific editor using the same approach as existing code
 			const editorInstance = (editor as any).editorInstance;
 			const model = editorInstance?.getModel();
@@ -193,18 +167,8 @@ export class OutputJsonCodeEditorComponent {
 				? model.uri.toString()
 				: 'inmemory://model/1';
 
-			// Configure JSON diagnostics with schema validation
-			monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
-				validate: true,
-				allowComments: false,
-				schemas: [
-					{
-						uri: 'http://json-schema.org/output-schema',
-						fileMatch: [modelUri, '*'],
-						schema: schema,
-					},
-				],
-			});
+			this.registeredModelUri = modelUri;
+			registerMonacoJsonSchema(modelUri, this.currentSchema());
 
 			// Force validation by updating the model
 			setTimeout(() => {
@@ -230,16 +194,8 @@ export class OutputJsonCodeEditorComponent {
 		console.log('Editor initialized:', editor);
 
 		if (editor && (window as any).monaco) {
-			const monaco = (window as any).monaco;
-
-			// Use dynamic schema from outputSchema input or fallback
-			const outputSchemaValue = this.outputSchema();
-			const schema = outputSchemaValue
-				? this.convertOutputSchemaToJsonSchema(outputSchemaValue)
-				: this.createDynamicSchema();
-
+			const schema = this.lintSchemaFor(this.outputSchema());
 			this.currentSchema.set(schema);
-			console.log('Setting up schema:', schema);
 
 			// Get the model URI for this specific editor
 			const model = editor.getModel();
@@ -247,18 +203,10 @@ export class OutputJsonCodeEditorComponent {
 				? model.uri.toString()
 				: 'inmemory://model/1';
 
-			// Configure JSON diagnostics with schema validation
-			monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
-				validate: true,
-				allowComments: false,
-				schemas: [
-					{
-						uri: 'http://json-schema.org/output-schema',
-						fileMatch: [modelUri, '*'], // Match this specific model and all others
-						schema: schema,
-					},
-				],
-			});
+			// Scoped to this model - it holds an example's value, and the
+			// scenario's own schema editor is linted against the meta-schema.
+			this.registeredModelUri = modelUri;
+			registerMonacoJsonSchema(modelUri, schema);
 
 			// Force validation by updating the model
 			setTimeout(() => {

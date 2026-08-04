@@ -1,0 +1,24 @@
+{
+  "events": [
+    {
+      "title": "Premierowy spektakl teatralny – warsztaty teatralne „Mały Broadway”",
+      "date_start": "2026-06-18",
+      "date_end": null,
+      "time_start": "17:30",
+      "time_end": null,
+      "venue": "Ośrodek Kultury w Luboniu, ul. Jana III Sobieskiego 97, 62-030 Luboń",
+      "town": "Luboń",
+      "price": { "free": true, "amount_pln": null, "note": "wstęp wolny" },
+      "age": null,
+      "family_friendly": "true",
+      "tags": ["dzieci:teatr", "spektakl", "warsztaty:teatralne"],
+      "registration": "",
+      "sub_slots": null,
+      "conditional": "",
+      "container": "",
+      "source_url": "",
+      "is_noise": false
+    }
+  ],
+  "followups": []
+}

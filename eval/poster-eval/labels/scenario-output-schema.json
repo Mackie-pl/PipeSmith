@@ -1,0 +1,185 @@
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "date_start": {
+      "type": "string",
+      "description": "wywnioskuj rok z kontekstu; pomiń wydarzenia zakończone przed dzisiejszą datą",
+      "format": "date"
+    },
+    "date_end": {
+      "type": "string",
+      "format": "date",
+      "nullable": true
+    },
+    "time_start": {
+      "type": "string",
+      "nullable": true
+    },
+    "time_end": {
+      "type": "string",
+      "nullable": true
+    },
+    "venue": {
+      "type": "string",
+      "description": "pełna nazwa miejsca + adres jeśli podany; \"\" gdy brak"
+    },
+    "town": {
+      "type": "string",
+      "description": "miejscowość; \"\" gdy brak"
+    },
+    "price": {
+      "type": "object",
+      "properties": {
+        "free": {
+          "type": "boolean",
+          "nullable": true
+        },
+        "amount_pln": {
+          "type": "number",
+          "nullable": true
+        },
+        "note": {
+          "type": "string",
+          "nullable": true
+        }
+      },
+      "required": [
+        "free",
+        "amount_pln",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "age": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "integer",
+          "nullable": true
+        },
+        "max": {
+          "type": "integer",
+          "nullable": true
+        },
+        "label": {
+          "type": "string",
+          "nullable": true,
+          "description": "oryginalny zapis, np. \"4+\""
+        }
+      },
+      "required": [
+        "min",
+        "max",
+        "label"
+      ],
+      "additionalProperties": false,
+      "nullable": true,
+      "description": "„4+\"→min:4; „roczniki 2015-2016\"→przelicz na wiek; „dorośli\"→min:18"
+    },
+    "family_friendly": {
+      "type": "string",
+      "description": "czy wydarzenie jest rodzinne: \"true\" | \"false\" | \"maybe\" (gdy nie wiadomo)",
+      "enum": [
+        "true",
+        "false",
+        "maybe"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "description": "zagnieżdżone, np. \"dzieci:dmuchańce\", \"warsztaty:ceramika\", \"muzyka:koncert\", \"sport:rower\", \"film:plener\"",
+      "items": {
+        "type": "string"
+      }
+    },
+    "registration": {
+      "type": "string",
+      "description": "telefon/link do zapisów jeśli jest; \"\" gdy brak"
+    },
+    "sub_slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "age": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": "integer",
+                "nullable": true
+              },
+              "max": {
+                "type": "integer",
+                "nullable": true
+              },
+              "label": {
+                "type": "string",
+                "nullable": true,
+                "description": "oryginalny zapis, np. \"4+\""
+              }
+            },
+            "required": [
+              "min",
+              "max",
+              "label"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          }
+        },
+        "required": [
+          "time",
+          "label",
+          "age"
+        ],
+        "additionalProperties": false
+      },
+      "nullable": true,
+      "description": "etapy wydarzenia (np. 12-18 dzieci, 18-22 dorośli)"
+    },
+    "conditional": {
+      "type": "string",
+      "description": "np. \"przy deszczu przeniesione na 26.07\"; \"\" gdy brak"
+    },
+    "container": {
+      "type": "string",
+      "description": "nazwa wydarzenia-kontenera, z którego rozbito wpis; \"\" gdy samodzielne"
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "is_noise": {
+      "type": "boolean",
+      "description": "komisje rady, wybory sołeckie, przetargi, ogłoszenia urzędowe → true"
+    }
+  },
+  "required": [
+    "title",
+    "date_start",
+    "date_end",
+    "time_start",
+    "time_end",
+    "venue",
+    "town",
+    "price",
+    "age",
+    "family_friendly",
+    "tags",
+    "registration",
+    "sub_slots",
+    "conditional",
+    "container",
+    "source_url",
+    "is_noise"
+  ],
+  "additionalProperties": false
+}
