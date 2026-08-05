@@ -2,7 +2,8 @@ import { StepHandler, ValidateResult } from "../types/types";
 import { EntryHandler } from "./entry";
 import { ExitHandler } from "./exit";
 import { LLMHandler } from "./llm/llm";
-// import { VisionHandler } from "./vision";
+// VISION is reserved for traditional ML vision models and is not implemented
+// yet - multimodal (image/PDF) LLM input goes through the LLM handler.
 import { ScriptHandler } from "./script";
 import { APIHandler } from "./api";
 import { HandlerType } from "@prisma/index";
@@ -15,7 +16,6 @@ export class HandlerRegistry {
 		[HandlerType.ENTRY, new EntryHandler()],
 		[HandlerType.EXIT, new ExitHandler()],
 		[HandlerType.LLM, new LLMHandler()],
-		// [HandlerType.VISION, new VisionHandler()],
 		[HandlerType.SCRIPT, new ScriptHandler()],
 		[HandlerType.API, new APIHandler()],
 	]);
@@ -63,7 +63,6 @@ export {
 	EntryHandler as InputHandler,
 	ExitHandler as OutputHandler,
 	LLMHandler,
-	// VisionHandler,
 	ScriptHandler,
 	APIHandler,
 };

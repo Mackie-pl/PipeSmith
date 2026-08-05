@@ -11,6 +11,21 @@ export namespace EvaluationScenarioModel {
   });
   export type createBody = typeof createBody.static;
 
+  // Derive the expected output schema from sample data using an LLM
+  export const deriveOutputSchemaBody = t.Object({
+    scenarioId: t.Number(),
+    variantId: t.Number(),
+    modelId: t.Number(),
+    modelName: t.String(),
+    rawSample: t.Optional(t.String({ maxLength: 100_000 })),
+    // A TypeBox definition that could not be converted locally, usually because
+    // it references constants or helpers defined elsewhere in the user's code.
+    typeboxSource: t.Optional(t.String({ maxLength: 100_000 })),
+    exampleIds: t.Optional(t.Array(t.Number())),
+    instructions: t.Optional(t.String({ maxLength: 4000 })),
+  });
+  export type deriveOutputSchemaBody = typeof deriveOutputSchemaBody.static;
+
   // Response model for scenario with relations
   export const scenarioWithRelationsResponse = t.Object({
     id: t.Integer(),

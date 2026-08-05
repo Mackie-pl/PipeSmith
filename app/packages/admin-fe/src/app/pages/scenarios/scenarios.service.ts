@@ -5,7 +5,7 @@ import type { ScenarioInputUpdate } from '@prismabox/Scenario';
 import { ExampleObj } from '@admin/models/example.model';
 import { EdenConfigService } from '@admin/shared/eden.config';
 import { inject } from '@angular/core';
-import { BeError } from '@admin/types/types';
+import { BeError, ModelSelection } from '@admin/types/types';
 
 @Injectable({ providedIn: 'root' })
 export class ScenariosService {
@@ -86,6 +86,40 @@ export class ScenariosService {
 		data: typeof ScenarioInputUpdate.static & { id?: number },
 	) {
 		return this.be.scenarios.item({ id }).put(data);
+	}
+
+	async deriveOutputSchema(params: {
+		scenarioId: number;
+		modelSelection: ModelSelection;
+		rawSample?: string;
+		typeboxSource?: string;
+		exampleIds?: number[];
+		instructions?: string;
+	}) {
+		if (params.modelSelection === 'null') {
+			throw new Error('Model selection is required');
+		}
+		const response = await this.be.scenarios['derive-output-schema'].post(
+			{
+				scenarioId: params.scenarioId,
+				modelId: params.modelSelection.modelId,
+				variantId: params.modelSelection.variantId,
+				modelName: params.modelSelection.modelName,
+				rawSample: params.rawSample,
+				typeboxSource: params.typeboxSource,
+				exampleIds: params.exampleIds,
+				instructions: params.instructions,
+			},
+			// Rendered inline in the modal instead of as a global toast.
+			{ headers: { 'skip-errors': '500' } },
+		);
+		if (!response.data) {
+			throw new BeError(
+				response.status,
+				response.error?.value ?? 'Unknown error',
+			);
+		}
+		return response.data;
 	}
 }
 

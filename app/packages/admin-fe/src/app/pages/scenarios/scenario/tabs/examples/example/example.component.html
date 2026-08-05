@@ -246,10 +246,19 @@
 				@let outputSchema = expectedOutputSchema();
 				@if (isObject(outputSchema)) {
 					@if (jsonSchemaEntryMode() === "FORM") {
-						<app-output-form
-							[outputSchema]="outputSchema"
-							[(outputJSON)]="expectedOutput"
-						></app-output-form>
+						<nz-form-item>
+							<nz-form-label [nzSpan]="5"
+								>Expected output</nz-form-label
+							>
+							<nz-form-control
+								[nzSpan]="isSeparatePage() ? 19 : 24"
+							>
+								<app-output-form
+									[outputSchema]="outputSchema"
+									[(outputJSON)]="expectedOutput"
+								></app-output-form>
+							</nz-form-control>
+						</nz-form-item>
 					} @else if (jsonSchemaEntryMode() === "JSON") {
 						<app-output-json-code-editor
 							[outputSchema]="outputSchema"

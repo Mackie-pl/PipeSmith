@@ -1,16 +1,51 @@
 <nz-select
-	[(ngModel)]="model"
-	[compareWith]="compareModel"
-	(ngModelChange)="update.emit()"
+	[ngModel]="selectedKey()"
+	(ngModelChange)="onSelect($event)"
+	[nzDisabled]="disabled() || pinning()"
+	[nzLoading]="loading()"
+	[nzPlaceHolder]="placeholder()"
+	[nzDropdownRender]="dropdownFooter"
+	[nzStatus]="model() === 'null' ? 'error' : ''"
+	nzShowSearch
 	required
-	nzStatus="error"
 	name="model"
 >
-	<nz-option [nzValue]="'null'" nzLabel="?"></nz-option>
-	@for (model of modelOptions(); track $index) {
-		<nz-option
-			[nzValue]="model.value"
-			[nzLabel]="model.label || model.value"
-		></nz-option>
+	@if (allowNull()) {
+		<nz-option nzValue="null" nzLabel="?"></nz-option>
+	}
+	@for (group of groups(); track group.providerName) {
+		<nz-option-group [nzLabel]="group.providerName">
+			@for (option of group.options; track option.key) {
+				<nz-option
+					[nzValue]="option.key"
+					[nzLabel]="option.label"
+					[nzCustomContent]="true"
+				>
+					{{ option.label }}
+					@if (!option.pinned) {
+						<nz-tag nzColor="orange">not pinned</nz-tag>
+					}
+				</nz-option>
+			}
+		</nz-option-group>
 	}
 </nz-select>
+
+<ng-template #dropdownFooter>
+	<nz-divider class="footer-divider"></nz-divider>
+	<div class="dropdown-footer" (click)="$event.stopPropagation()">
+		<label
+			nz-checkbox
+			[ngModel]="showAll()"
+			(ngModelChange)="toggleShowAll($event)"
+			[ngModelOptions]="{ standalone: true }"
+		>
+			See all provider models
+		</label>
+		@if (liveErrors().length) {
+			<div class="live-error">
+				Could not reach: {{ liveErrors().join(", ") }}
+			</div>
+		}
+	</div>
+</ng-template>

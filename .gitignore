@@ -58,3 +58,9 @@ env/
 
 # Security / Local specific
 certs/
+
+# Portable PostgreSQL + local cluster data (scripts/pg-local.ps1)
+.local/
+
+# Runtime upload store (files.service.ts UPLOAD_DIR)
+app/packages/be/uploads/

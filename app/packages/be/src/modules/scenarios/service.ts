@@ -4,11 +4,85 @@ import type { EvaluationScenarioModel } from "./model";
 import { ScenarioInputUpdate } from "@prismabox/Scenario";
 import { Value } from "@sinclair/typebox/value";
 import { prisma } from "@be/db/db";
-import { OutputSchema } from "@be/types/output-schema";
+import {
+	OutputSchema,
+	explainOutputSchemaProblems,
+} from "@be/types/output-schema";
 
 type ScenarioWithRelations = Prisma.ScenarioGetPayload<{
 	include: { examples: { include: { files: true } } };
 }>;
+
+/** How many validation errors to report before truncating - a deeply wrong
+ *  schema can produce hundreds, and the first few identify the problem. */
+const MAX_SCHEMA_ERRORS = 10;
+
+export interface SchemaValidity {
+	/** False only when a schema IS stored but fails the OutputSchema check.
+	 *  A scenario with no schema is not an error. */
+	expectedOutputSchemaValid: boolean;
+	expectedOutputSchemaErrors: { path: string; message: string }[];
+}
+
+/**
+ * Return the stored schema as-is, alongside an explicit verdict on it.
+ *
+ * These reads used to substitute `null` for a schema that failed
+ * `Value.Check(OutputSchema, ...)`. That made an invalid schema
+ * indistinguishable from an unset one: a PUT would succeed with a 200 and echo
+ * the schema back, then every subsequent read returned null, and the UI showed
+ * an empty scenario with nothing anywhere explaining why. The data was in
+ * Postgres the whole time.
+ *
+ * Swallowing it also made the failure permanent-looking - there was no way to
+ * see what was rejected, so the natural conclusion was data loss rather than a
+ * validation mismatch.
+ *
+ * Callers that need a *usable* schema should branch on
+ * `expectedOutputSchemaValid` rather than on the value being non-null.
+ */
+function withSchemaValidity<T extends { expectedOutputSchema: unknown }>(
+	scenario: T,
+): T & SchemaValidity {
+	const schema = scenario.expectedOutputSchema ?? null;
+
+	// No schema configured is a legitimate state, not a validation failure.
+	if (schema === null) {
+		return {
+			...scenario,
+			expectedOutputSchema: null,
+			expectedOutputSchemaValid: true,
+			expectedOutputSchemaErrors: [],
+		} as T & SchemaValidity;
+	}
+
+	if (Value.Check(OutputSchema, schema)) {
+		return {
+			...scenario,
+			expectedOutputSchemaValid: true,
+			expectedOutputSchemaErrors: [],
+		} as T & SchemaValidity;
+	}
+
+	// Prefer the node-level explanation: Value.Errors can only report
+	// "Expected union value" at the root for a recursive union, which does not
+	// tell anyone which field is actually wrong.
+	const explained = explainOutputSchemaProblems(schema);
+	const errors = (
+		explained.length > 0
+			? explained
+			: [...Value.Errors(OutputSchema, schema)].map((error) => ({
+					path: error.path,
+					message: error.message,
+				}))
+	).slice(0, MAX_SCHEMA_ERRORS);
+
+	return {
+		...scenario,
+		expectedOutputSchemaValid: false,
+		expectedOutputSchemaErrors: errors,
+	} as T & SchemaValidity;
+}
 
 export abstract class ScenarioService {
 	/**
@@ -49,21 +123,8 @@ export abstract class ScenarioService {
 				},
 			},
 		});
-		console.log(
-			"aaa",
-			scenarios.map((scenario) => scenario.expectedOutputSchema),
-		);
-
 		return {
-			data: scenarios.map((scenario) => ({
-				...scenario,
-				expectedOutputSchema: Value.Check(
-					OutputSchema,
-					scenario.expectedOutputSchema,
-				)
-					? scenario.expectedOutputSchema
-					: null,
-			})),
+			data: scenarios.map(withSchemaValidity),
 		};
 
 		// type is enum here, it doesent exist in json schema!!
@@ -98,17 +159,8 @@ export abstract class ScenarioService {
 			throw status(404, "Evaluation scenario not found");
 		}
 
-		// return scenario as ScenarioWithRelations;
 		return {
-			item: {
-				...scenario,
-				expectedOutputSchema: Value.Check(
-					OutputSchema,
-					scenario.expectedOutputSchema,
-				)
-					? scenario.expectedOutputSchema
-					: null,
-			},
+			item: withSchemaValidity(scenario),
 		};
 	}
 
@@ -128,17 +180,8 @@ export abstract class ScenarioService {
 			throw status(404, "Evaluation scenario not found");
 		}
 
-		// return scenario as ScenarioWithRelations;
 		return {
-			item: {
-				...scenario,
-				expectedOutputSchema: Value.Check(
-					OutputSchema,
-					scenario.expectedOutputSchema,
-				)
-					? scenario.expectedOutputSchema
-					: null,
-			},
+			item: withSchemaValidity(scenario),
 		};
 	}
 

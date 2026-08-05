@@ -12,6 +12,7 @@ import { Value } from "@sinclair/typebox/value";
 import { LLMHandlerConfig } from "@be/types/handler.config";
 import { OutputSchema } from "@be/types/output-schema";
 import { executeLLMRequest } from "./executor";
+import { collectAttachments, selectAttachments } from "./attachments";
 
 /**
  * LLM handler - Processes text using Large Language Models
@@ -52,6 +53,8 @@ export class LLMHandler extends BaseHandler {
 				// structuredOutput = false,
 				// outputSchema,
 				stop,
+				attachFiles = "auto",
+				imageDetail,
 			} = config;
 
 			let outputSchema: OutputSchema | undefined = undefined;
@@ -111,6 +114,16 @@ export class LLMHandler extends BaseHandler {
 				}
 			}
 
+			// Images/PDFs attached to the example go to the model as
+			// multimodal content on this same LLM request
+			const { selected: attachments, skipped: notSelected } =
+				selectAttachments(collectAttachments(input), {
+					mode: attachFiles,
+					inputModalities: input.model.variant.inputModalitiesSet
+						? input.model.variant.inputModalities
+						: null,
+				});
+
 			// Execute LLM request
 			const llmResult = await executeLLMRequest({
 				provider: input.model.variant.provider,
@@ -125,6 +138,8 @@ export class LLMHandler extends BaseHandler {
 				outputSchemaType,
 				context,
 				stop,
+				attachments,
+				imageDetail,
 			});
 
 			if (!llmResult.success) {
@@ -153,6 +168,11 @@ export class LLMHandler extends BaseHandler {
 				}
 			}
 
+			const skippedAttachments = [
+				...notSelected,
+				...(llmResult.skippedAttachments ?? []),
+			];
+
 			return this.createSuccessOutput(
 				llmResult.data,
 				{
@@ -164,6 +184,8 @@ export class LLMHandler extends BaseHandler {
 						providerId: input.model.variant.provider.id,
 						temperature,
 						maxTokens,
+						attachmentsSent: llmResult.attachmentsSent ?? 0,
+						attachmentsSkipped: skippedAttachments.length,
 					},
 				},
 				undefined,
@@ -171,6 +193,13 @@ export class LLMHandler extends BaseHandler {
 					`LLM request completed using ${input.model.name}`,
 					`Tokens: ${llmResult.tokens?.total ?? 0} (${llmResult.tokens?.prompt ?? 0} prompt + ${llmResult.tokens?.completion ?? 0} completion)`,
 					`Cost: $${Number((llmResult.costNano ?? 0n) / 1000000000n).toFixed(6)}`,
+					...(llmResult.attachmentsSent
+						? [`Attached files: ${llmResult.attachmentsSent}`]
+						: []),
+					...skippedAttachments.map(
+						({ filename, reason }) =>
+							`Skipped file "${filename}": ${reason}`,
+					),
 				],
 				{
 					llmRequest: llmResult.llmRequest,
@@ -268,22 +297,30 @@ export class LLMHandler extends BaseHandler {
 	): string {
 		let rendered = template;
 
+		// file-only examples can have empty/absent input data
+		const inputValue = variables["input"] ?? {};
+		const inputData =
+			typeof inputValue === "object" ? (inputValue["inputData"] ?? {}) : {};
+
 		let inputText = null;
-		if (typeof variables["input"]["inputData"]?.text === "string") {
-			inputText = variables["input"]["inputData"].text;
+		if (typeof inputData?.text === "string") {
+			inputText = inputData.text;
+		} else if (typeof inputValue === "string") {
+			inputText = inputValue;
 		}
 
 		//if no {{..}} template is found, append it at the end anyway
-		if (!rendered.match(/{{.*}}/)) {
+		// (examples that only carry files have no text to append)
+		if (!rendered.match(/{{.*}}/) && inputText) {
 			rendered += "\n\n" + inputText;
 		}
 
-		rendered = rendered.replace(new RegExp("{{text}}", "g"), inputText);
+		rendered = rendered.replace(new RegExp("{{text}}", "g"), inputText ?? "");
 
 		const outVars = {
 			...variables,
-			...variables["input"],
-			...variables["input"]["inputData"],
+			...(typeof inputValue === "object" ? inputValue : {}),
+			...(typeof inputData === "object" ? inputData : {}),
 		};
 
 		// Simple template rendering - replace {{variable}} with values

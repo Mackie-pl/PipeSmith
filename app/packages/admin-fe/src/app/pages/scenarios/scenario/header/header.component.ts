@@ -17,5 +17,5 @@ import { Scenario } from '../../scenarios.service';
 	styleUrl: './header.component.scss',
 })
 export class HeaderComponent {
-	scenario = input<Scenario>();
+	scenario = input<Scenario | undefined>();
 }

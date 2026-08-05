@@ -3,11 +3,9 @@ import "./tracing";
 import { evaluationExamples } from "./modules/examples";
 import { file } from "bun";
 import { cors } from "@elysiajs/cors";
-import { staticPlugin } from "@elysiajs/static";
-import path from "path";
 import { provider } from "./modules/inference/providers";
 import { key } from "./modules/inference/keys";
-import { files } from "./modules/files";
+import { files, uploads } from "./modules/files";
 import { model } from "./modules/inference/models";
 import { evaluationScenarios } from "./modules/scenarios";
 import { info } from "./modules/info";
@@ -41,12 +39,7 @@ const app = new Elysia({
 		return errorHandler(error, code, set);
 	})
 	.use(cors())
-	.use(
-		staticPlugin({
-			assets: path.join(process.cwd(), "uploads"),
-			prefix: "/uploads",
-		}),
-	)
+	.use(uploads)
 	.get("/", `"Hello World9aaa7"`)
 	.use(evaluationExamples)
 	.use(evaluationScenarios)

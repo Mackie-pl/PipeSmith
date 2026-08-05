@@ -31,6 +31,13 @@ import {
 	DeleteOutline,
 	FilePdfOutline,
 	FileImageOutline,
+	ControlOutline,
+	CloseOutline,
+	DownOutline,
+	RightOutline,
+	CalendarOutline,
+	ClockCircleOutline,
+	CloseCircleFill,
 } from '@ant-design/icons-angular/icons';
 
 export const icons = [
@@ -66,4 +73,15 @@ export const icons = [
 	DeleteOutline,
 	FilePdfOutline,
 	FileImageOutline,
+	// Output schema form. `down`/`right`/`close` happen to be pulled in by other
+	// ng-zorro modules today, but registering them here keeps the form from
+	// depending on that.
+	ControlOutline,
+	CloseOutline,
+	DownOutline,
+	RightOutline,
+	// Date and time pickers in the expected-output form.
+	CalendarOutline,
+	ClockCircleOutline,
+	CloseCircleFill,
 ];

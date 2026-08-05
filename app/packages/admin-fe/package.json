@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve --host localhost --port 4200",
-    "start:dev": "ng serve --host localhost --port 4200 & npm run open:chrome",
-    "open:chrome": "start \"\" \"Google Chrome.lnk\" --disable-web-security --disable-features=VizDisplayCompositor --user-data-dir=\"%TEMP%\\chrome-dev\" \"http://localhost:4200\"",
+    "start": "ng serve --host localhost --port 7331",
+    "start:dev": "ng serve --host localhost --port 7331 & npm run open:chrome",
+    "open:chrome": "start \"\" \"Google Chrome.lnk\" --disable-web-security --disable-features=VizDisplayCompositor --user-data-dir=\"%TEMP%\\chrome-dev\" \"http://localhost:7331\"",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

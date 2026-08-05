@@ -1,7 +1,41 @@
 // src/modules/files/index.ts
 import { Elysia, t } from "elysia";
-import { fileStorageService } from "./service";
+import { fileStorageService, resolveStoragePath, UPLOAD_DIR } from "./service";
 import fs from "fs";
+import path from "path";
+
+// Serves stored assets at /uploads/<storageKey>. Storage keys can contain
+// spaces and non-ASCII characters, so the path has to be decoded before it is
+// resolved against the uploads directory.
+export const uploads = new Elysia({ prefix: "/uploads" }).get(
+  "/*",
+  async ({ params, set }) => {
+    let storageKey: string;
+    try {
+      storageKey = decodeURIComponent(params["*"]);
+    } catch {
+      set.status = 400;
+      return { error: "Malformed file path" };
+    }
+
+    const filePath = path.resolve(resolveStoragePath(storageKey));
+
+    // Never serve anything outside the uploads directory
+    if (!filePath.startsWith(UPLOAD_DIR + path.sep)) {
+      set.status = 404;
+      return { error: "File not found" };
+    }
+
+    const file = Bun.file(filePath);
+    if (!(await file.exists())) {
+      set.status = 404;
+      return { error: "File not found" };
+    }
+
+    set.headers["Cache-Control"] = "public, max-age=86400";
+    return file;
+  }
+);
 
 export const files = new Elysia({ prefix: "/api/files" })
   // Upload a local file

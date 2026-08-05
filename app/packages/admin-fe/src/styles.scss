@@ -100,3 +100,13 @@ button.ai {
 nz-form-control.two-controls > div > div {
 	display: flex;
 }
+
+::view-transition-old(scenario-name),
+::view-transition-new(scenario-name) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+::view-transition-image-pair(scenario-name) {
+	isolation: none;
+}

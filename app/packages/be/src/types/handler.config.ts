@@ -13,6 +13,27 @@ export const LLMHandlerConfig = t.Object({
 			t.Literal("json-object"),
 		]),
 	),
+	attachFiles: t.Optional(
+		t.Union(
+			[
+				t.Literal("auto"),
+				t.Literal("none"),
+				t.Literal("images"),
+				t.Literal("documents"),
+			],
+			{
+				default: "auto",
+				description:
+					"Which example files to send to the model as multimodal input. 'auto' sends every supported image/PDF the model can accept.",
+			},
+		),
+	),
+	imageDetail: t.Optional(
+		t.Union([t.Literal("auto"), t.Literal("low"), t.Literal("high")], {
+			description:
+				"Image resolution hint passed to the provider for attached images.",
+		}),
+	),
 	_usedModelName: t.Optional(
 		t.String({
 			description:

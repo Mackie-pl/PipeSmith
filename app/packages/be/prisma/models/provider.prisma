@@ -7,6 +7,14 @@ model Provider {
     allowModelSearch   Boolean @default(false)
     baseUrl            String?
 
+    /// Path the OpenAI-compatible API lives under, eg. "/v1" (default) or
+    /// "/v1beta/openai" for Google AI Studio. Prepended to /chat/completions and /models.
+    apiPathPrefix String?
+
+    /// Context length to assume when the provider's /models endpoint doesn't report one
+    /// (Google AI Studio doesn't). Ignored when the API returns a real value.
+    defaultMaxModelLen Int?
+
     apiKey           String?
     apiKeyEnvVarName String?
 

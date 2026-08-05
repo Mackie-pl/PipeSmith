@@ -46,6 +46,32 @@ export const clearBaseUrl = (baseUrl: string) => {
 	return baseUrl;
 };
 
+/** Path most OpenAI-compatible APIs are served under. */
+export const DEFAULT_API_PATH_PREFIX = "/v1";
+
+/**
+ * Builds an endpoint URL for a provider's OpenAI-compatible API, eg.
+ * ("https://openrouter.ai/api/v1", "/chat/completions") -> "https://openrouter.ai/api/v1/chat/completions"
+ *
+ * Providers that don't serve the API under `/v1` (eg. Google AI Studio, which uses
+ * "/v1beta/openai") carry their own prefix in `apiPathPrefix`.
+ */
+export const buildProviderApiUrl = (
+	baseUrl: string,
+	path: string,
+	apiPathPrefix?: string | null,
+) => {
+	const prefix = (apiPathPrefix?.trim() || DEFAULT_API_PATH_PREFIX).replace(
+		/\/+$/,
+		"",
+	);
+	return (
+		clearBaseUrl(baseUrl) +
+		(prefix.startsWith("/") ? prefix : `/${prefix}`) +
+		path
+	);
+};
+
 export const parseJSONResponse = (response: string | object): unknown => {
 	try {
 		if (typeof response !== "string" && typeof response === "object") {

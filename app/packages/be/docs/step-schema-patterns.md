@@ -290,13 +290,15 @@ Use these reusable definitions in your schemas:
 ## Handler-Specific Patterns
 
 ### LLM Steps
-- **Input**: Usually text or structured prompts
+- **Input**: Text or structured prompts, plus any image/PDF assets on the Example (sent as multimodal content parts)
 - **Output**: Text, JSON, or structured responses
-- **Common**: Include `temperature`, `maxTokens` in metadata
+- **Common**: Include `temperature`, `maxTokens` in metadata; `attachFiles` / `imageDetail` control multimodal input
 
-### VISION Steps  
-- **Input**: Image assets + optional text prompts
-- **Output**: Descriptions, object detection, OCR results
+### VISION Steps
+- **Reserved for traditional ML vision models** (classifiers, detectors, dedicated OCR) - not implemented yet
+- For image/PDF understanding with a multimodal LLM, use an LLM step instead
+- **Input**: Image assets
+- **Output**: Labels, object detection, OCR results
 - **Common**: Include bounding boxes for detected objects
 
 ### SCRIPT Steps

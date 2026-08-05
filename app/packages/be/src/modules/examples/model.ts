@@ -39,13 +39,7 @@ export const updateItemBody = t.Composite([
 // Define it as TypeScript type
 export type updateItemBody = typeof updateItemBody.static;
 
-export const ALLOWED_ASSET_MIME_TYPES = [
-	"image/png",
-	"image/jpeg",
-	"image/webp",
-	"image/gif",
-	"application/pdf",
-] as const;
+export { ALLOWED_ASSET_MIME_TYPES } from "@be/types/attachments";
 
 export const uploadItemFilesBody = t.Object({
 	files: t.Files({

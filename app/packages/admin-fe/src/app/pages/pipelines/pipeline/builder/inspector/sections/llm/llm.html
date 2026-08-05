@@ -25,7 +25,7 @@
 		</nz-select> -->
 		<app-model-selector
 			[(model)]="nodeValue().model"
-			(ngModelChange)="update.emit()"
+			(update)="update.emit()"
 		></app-model-selector>
 	</nz-form-control>
 </nz-form-item>
@@ -90,6 +90,67 @@
 		</nz-select>
 	</nz-form-control>
 </nz-form-item>
+<nz-form-item>
+	<nz-form-label for="attachFiles" [nzSpan]="24">
+		<h3>
+			Example files:
+			<nz-icon
+				nzType="info-circle"
+				nzTheme="outline"
+				[title]="
+					'Images and PDFs uploaded to an example are sent to the model on the same request. Files the model cannot accept are skipped and reported in the step logs.'
+				"
+			/>
+		</h3>
+	</nz-form-label>
+	<nz-form-control [nzSpan]="24">
+		<nz-select
+			[ngModel]="nodeValue().handlerConfig.attachFiles ?? 'auto'"
+			(ngModelChange)="setAttachFiles($event)"
+			[compareWith]="compareAttachFiles"
+			name="attachFiles"
+		>
+			<nz-option
+				[nzValue]="'auto'"
+				nzLabel="Send all supported files"
+			></nz-option>
+			<nz-option [nzValue]="'images'" nzLabel="Images only"></nz-option>
+			<nz-option
+				[nzValue]="'documents'"
+				nzLabel="Documents (PDF) only"
+			></nz-option>
+			<nz-option [nzValue]="'none'" nzLabel="Don't send files"></nz-option>
+		</nz-select>
+	</nz-form-control>
+</nz-form-item>
+@if (sendsImages()) {
+	<nz-form-item>
+		<nz-form-label for="imageDetail" [nzSpan]="24">
+			<h3>
+				Image detail:
+				<nz-icon
+					nzType="info-circle"
+					nzTheme="outline"
+					[title]="
+						'Resolution hint passed to the provider. Higher detail costs more input tokens.'
+					"
+				/>
+			</h3>
+		</nz-form-label>
+		<nz-form-control [nzSpan]="24">
+			<nz-select
+				[ngModel]="nodeValue().handlerConfig.imageDetail ?? 'auto'"
+				(ngModelChange)="setImageDetail($event)"
+				[compareWith]="compareImageDetail"
+				name="imageDetail"
+			>
+				<nz-option [nzValue]="'auto'" nzLabel="Auto"></nz-option>
+				<nz-option [nzValue]="'low'" nzLabel="Low"></nz-option>
+				<nz-option [nzValue]="'high'" nzLabel="High"></nz-option>
+			</nz-select>
+		</nz-form-control>
+	</nz-form-item>
+}
 <nz-collapse>
 	<nz-collapse-panel [nzHeader]="collapseHeader">
 		<nz-form-item>

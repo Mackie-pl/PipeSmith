@@ -34,7 +34,7 @@ import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { Llm } from './sections/llm/llm';
 import { TagsMultiStringInput } from '@admin/shared/components/tags-multi-string-input/tags-multi-string-input';
-import { isEnum, isObject } from '@admin/pages/scenarios/output-schema.type';
+import { isEnum, isObject, isOutputSchema } from '@admin/pages/scenarios/output-schema.type';
 import { ioTypeOptions } from './constants';
 
 @Component({
@@ -214,7 +214,10 @@ export class InspectorComponent implements AfterViewInit, OnDestroy {
 				break;
 			case 'ENUM':
 				node[typeKey] = 'enum';
-				if (scenario.expectedOutputSchema)
+				// Guarded rather than truthiness-checked: the backend returns the
+				// stored schema as-is now, so a present value is not necessarily a
+				// parseable OutputSchema.
+				if (isOutputSchema(scenario.expectedOutputSchema))
 					node[objKey] = scenario.expectedOutputSchema;
 				break;
 		}

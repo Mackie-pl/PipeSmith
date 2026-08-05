@@ -49,6 +49,42 @@ export class Llm {
 		return a == b;
 	}
 
+	compareAttachFiles(
+		a: LLMHandlerConfig['attachFiles'] | undefined,
+		b: LLMHandlerConfig['attachFiles'] | undefined,
+	) {
+		return (a ?? 'auto') == (b ?? 'auto');
+	}
+
+	compareImageDetail(
+		a: LLMHandlerConfig['imageDetail'] | undefined,
+		b: LLMHandlerConfig['imageDetail'] | undefined,
+	) {
+		return (a ?? 'auto') == (b ?? 'auto');
+	}
+
+	/** images are only attached in "auto" and "images" modes */
+	sendsImages() {
+		const mode = this.nodeValue().handlerConfig.attachFiles ?? 'auto';
+		return mode === 'auto' || mode === 'images';
+	}
+
+	setAttachFiles(mode: NonNullable<LLMHandlerConfig['attachFiles']>) {
+		const config = this.nodeValue().handlerConfig;
+		// "auto" is the default - don't persist it
+		config.attachFiles = mode === 'auto' ? undefined : mode;
+		if (mode === 'none' || mode === 'documents') {
+			config.imageDetail = undefined;
+		}
+		this.update.emit();
+	}
+
+	setImageDetail(detail: NonNullable<LLMHandlerConfig['imageDetail']>) {
+		const config = this.nodeValue().handlerConfig;
+		config.imageDetail = detail === 'auto' ? undefined : detail;
+		this.update.emit();
+	}
+
 	toggleConfig<T extends keyof DataNode['handlerConfig']>(
 		key: T,
 		defaultValue: DataNode['handlerConfig'][T],
@@ -63,19 +99,20 @@ export class Llm {
 		this.update.emit();
 	}
 
+	/** keys rendered inside the "Advanced" panel */
+	private readonly advancedKeys = [
+		'temperature',
+		'maxTokens',
+		'stop',
+	] as const satisfies readonly (keyof LLMHandlerConfig)[];
+
 	advancedCount = computed(() => {
 		// if (this.lastUpdate() === 2137) return 0;
 		const node = this.nodeValue();
 		if (!node || !('handlerConfig' in node)) return 0;
-		let count = Object.keys(node.handlerConfig)
-			.filter((key) => !key.startsWith('_'))
-			.filter(
-				(key) =>
-					node.handlerConfig[
-						key as keyof typeof node.handlerConfig
-					] !== undefined,
-			).length;
-		if (node.handlerType === HandlerType.LLM) count--; // template is not an advanced option
-		return count;
+		if (node.handlerType !== HandlerType.LLM) return 0;
+		return this.advancedKeys.filter(
+			(key) => node.handlerConfig[key] !== undefined,
+		).length;
 	});
 }

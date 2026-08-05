@@ -2,18 +2,18 @@
 	"workbench.colorCustomizations": {
 		"activityBar.activeBorder": "#ddeacf",
 		"activityBar.border": "#F52870",
-		"activityBar.background": "#8155BA",
-		"activityBar.foreground": "#281C2D",
-		"activityBar.inactiveForeground": "#252525",
-		"activityBar.activeBackground": "#695E93",
-		"titleBar.activeBackground": "#8155BA",
-		"titleBar.activeForeground": "#281C2D",
-		"titleBar.inactiveBackground": "#85739c",
-		"titleBar.inactiveForeground": "#252525",
-		"titleBar.border": "#695E93",
-		"statusBar.background": "#8155BA",
-		"statusBar.foreground": "#281C2D",
-		"statusBar.border": "#695E93"
+		"activityBar.background": "#09323B",
+		"activityBar.foreground": "#14E114",
+		"activityBar.inactiveForeground": "#5e985e",
+		"activityBar.activeBackground": "#117660",
+		"titleBar.activeBackground": "#09323B",
+		"titleBar.activeForeground": "#14E114",
+		"titleBar.inactiveBackground": "#122d32",
+		"titleBar.inactiveForeground": "#5e985e",
+		"titleBar.border": "#117660",
+		"statusBar.background": "#09323B",
+		"statusBar.foreground": "#14E114",
+		"statusBar.border": "#117660"
 	},
 	"cSpell.words": ["prismabox", "typebox"]
 }

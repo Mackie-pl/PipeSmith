@@ -5,7 +5,7 @@ import { createHash } from "crypto";
 import { Asset, SourceType } from "../../../generated/prisma_client";
 import { prisma } from "@be/db/db";
 
-const UPLOAD_DIR = path.join(process.cwd(), "uploads");
+export const UPLOAD_DIR = path.join(process.cwd(), "uploads");
 
 // Ensure upload directory exists
 if (!fs.existsSync(UPLOAD_DIR)) {
@@ -17,6 +17,12 @@ export interface FileUpload {
 	buffer: Uint8Array;
 	mimeType: string;
 }
+
+/**
+ * Resolve the absolute path of a stored file from its storage key
+ */
+export const resolveStoragePath = (storageKey: string): string =>
+	path.join(UPLOAD_DIR, storageKey);
 
 export const fileStorageService = {
 	// Save a local file (e.g. from user upload)

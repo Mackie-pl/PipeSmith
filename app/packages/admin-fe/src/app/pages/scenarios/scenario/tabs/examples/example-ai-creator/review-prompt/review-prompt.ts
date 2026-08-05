@@ -1,3 +1,4 @@
+import { isEnum } from '@admin/pages/scenarios/output-schema.type';
 import { Scenario } from '@admin/pages/scenarios/scenarios.service';
 import { Component, effect, input, linkedSignal, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -52,9 +53,14 @@ export class ReviewPrompt {
 			});
 			// EXPECTED OUTPUT TYPE
 			if (this.scenario().expectedOutputType == 'ENUM') {
+				// Bound to a local so the isEnum narrowing survives - a repeated
+				// this.scenario() call is a fresh expression and would not narrow.
+				const outputSchema = this.scenario().expectedOutputSchema;
 				parts.push({
 					title: 'EXPECTED OUTPUT OPTIONS',
-					content: `The "expected_output" must be one of the following options: ${this.scenario().expectedOutputSchema?.enum?.join(', ') || 'N/A'}`,
+					content: `The "expected_output" must be one of the following options: ${
+						isEnum(outputSchema) ? outputSchema.enum.join(', ') : 'N/A'
+					}`,
 				});
 			} else if (this.scenario().expectedOutputType == 'JSON') {
 				// TODO: Add JSON Schema

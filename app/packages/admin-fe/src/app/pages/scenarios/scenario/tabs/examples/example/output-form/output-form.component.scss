@@ -227,22 +227,29 @@ $label-width: 190px;
 	border-left: 2px solid var(--rail);
 }
 
-.item {
-	display: flex;
-	align-items: flex-start;
-	gap: 8px;
-	padding: 2px 0;
-}
-
+/* An item is only as tall as its value when that value is a single control, but
+   an object item is a whole form - a number in the margin was not enough to see
+   where one ended and the next began, so those get their own card and a gap. */
 .item + .item {
 	margin-top: 4px;
+}
+
+.item--card + .item--card {
+	margin-top: 10px;
+}
+
+.item__head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 2px 0;
+	min-height: 30px;
 }
 
 .item__index {
 	flex: none;
 	width: 22px;
 	height: 22px;
-	margin-top: 3px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -257,8 +264,41 @@ $label-width: 190px;
 	min-width: 0;
 }
 
+/* Pushed right when the head has no value of its own to fill the space. */
+.item__remove {
+	margin-left: auto;
+}
+
+.item--card {
+	border: 1px solid var(--card-border);
+	border-radius: 6px;
+	background: rgba(255, 255, 255, 0.4);
+}
+
+.item--card > .item__head {
+	padding: 4px $row-padding;
+	background: rgba(255, 255, 255, 0.75);
+	border-bottom: 1px solid var(--card-border);
+	border-radius: 5px 5px 0 0;
+}
+
+.item--card .item__index {
+	background: var(--rail);
+	color: #fff;
+}
+
+/* Names the shape being filled in, so a card is readable on its own. */
+.item__title {
+	color: rgba(0, 0, 0, 0.45);
+	font-size: 12px;
+}
+
+.item__body {
+	padding: 8px;
+}
+
 .item__add {
-	margin-top: 6px;
+	margin-top: 8px;
 }
 
 .empty {

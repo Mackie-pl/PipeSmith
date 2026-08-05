@@ -40,8 +40,8 @@ The execution system follows a clean, type-safe architecture designed for MVP de
 - **BaseHandler**: Abstract base class with common functionality
 - **InputHandler**: Pipeline entry point, processes Example data
 - **OutputHandler**: Pipeline exit point, validates final results
-- **LLMHandler**: Large Language Model processing with OpenAI-compatible APIs
-- **VisionHandler**: Vision Language Model processing with image support
+- **LLMHandler**: Large Language Model processing with OpenAI-compatible APIs, including multimodal input (images and PDFs attached to the Example)
+- **VisionHandler**: reserved for traditional ML vision models (classifiers, detectors, dedicated OCR) - not implemented yet
 - **APIHandler**: External API integration with retry logic
 - **ScriptHandler**: Disabled for MVP security (placeholder for future sandboxing)
 
@@ -141,18 +141,34 @@ The system leverages the existing Prisma schema with these key models:
 }
 ```
 
-### Vision Handler
+#### LLM Handler with images / PDFs
+
+Images and PDFs uploaded to an Example are sent on the same chat request as
+multimodal content parts (`image_url` for images, `file` for PDFs). This is the
+standard path for "LLM vision" - the VISION handler type is something else.
 
 ```json
 {
 	"systemPrompt": "Analyze the provided images.",
-	"promptTemplate": "What do you see in this image: {{text}}",
+	"promptTemplate": "What do you see in this image? {{text}}",
 	"temperature": 0.5,
 	"maxTokens": 1500,
-	"detail": "high",
-	"includeTextInput": true
+	"attachFiles": "auto",
+	"imageDetail": "high"
 }
 ```
+
+- `attachFiles`: `auto` (default, send every supported file the model accepts),
+  `none`, `images`, or `documents`.
+- `imageDetail`: `auto` (default), `low` or `high`.
+- Files the model cannot take (per its declared input modalities) are skipped
+  and reported in the step logs instead of failing the request.
+
+### Vision Handler
+
+Reserved for traditional ML vision models (image classifiers, object detectors,
+dedicated OCR engines). Not implemented yet, and not registered in the handler
+registry - use the LLM handler for multimodal LLM input.
 
 ### API Handler
 

@@ -3,3 +3,32 @@
 	padding: 16px 0 1px 0;
 	margin-bottom: 16px;
 }
+
+.output-schema-container app-output-schema-form {
+	display: block;
+	padding: 0 16px 8px;
+}
+
+.schema-hint {
+	color: rgba(0, 0, 0, 0.45);
+	font-size: 12px;
+}
+
+.schema-invalid-alert {
+	display: block;
+	margin-bottom: 16px;
+}
+
+.schema-problems {
+	margin: 8px 0 0;
+	// Paths can be long (properties.a.b[].c); keep them from forcing the alert
+	// to stretch the form.
+	padding-left: 20px;
+	overflow-wrap: anywhere;
+
+	code {
+		background: rgba(0, 0, 0, 0.06);
+		padding: 0 4px;
+		border-radius: 3px;
+	}
+}

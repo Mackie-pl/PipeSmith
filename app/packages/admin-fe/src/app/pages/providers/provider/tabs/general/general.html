@@ -16,6 +16,20 @@
 		</nz-form-control>
 	</nz-form-item>
 	<nz-form-item>
+		<nz-form-label [nzSpan]="5">API path prefix</nz-form-label>
+		<nz-form-control
+			[nzSpan]="12"
+			nzExtra="Path the OpenAI-compatible API is served under. Defaults to /v1."
+		>
+			<input
+				nz-input
+				placeholder="/v1"
+				[(ngModel)]="provider()!.apiPathPrefix"
+				name="apiPathPrefix"
+			/>
+		</nz-form-control>
+	</nz-form-item>
+	<nz-form-item>
 		<nz-form-label [nzSpan]="5">Name</nz-form-label>
 		<nz-form-control
 			nzHasFeedback
@@ -151,6 +165,19 @@
 			</nz-form-item>
 		}
 	</div>
+	<nz-form-item>
+		<nz-form-label [nzSpan]="5">Default max model len</nz-form-label>
+		<nz-form-control
+			[nzSpan]="12"
+			nzExtra="Used when the provider's model list doesn't report a context length."
+		>
+			<nz-input-number
+				[(ngModel)]="provider()!.defaultMaxModelLen"
+				name="defaultMaxModelLen"
+				min="1"
+			/>
+		</nz-form-control>
+	</nz-form-item>
 	<nz-form-item>
 		<nz-form-label [nzSpan]="5">No parallel requests</nz-form-label>
 		<nz-form-control nzHasFeedback [nzSpan]="12">

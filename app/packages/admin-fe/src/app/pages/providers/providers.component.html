@@ -28,6 +28,17 @@
 		<ng-template #openRouterLogo>
 			<img src="images/provider-logos/openrouter.svg" />
 		</ng-template>
+		<nz-card
+			nzHoverable
+			style="width: 240px"
+			[nzCover]="googleAiStudioLogo"
+			(click)="addNewProviderWithWizard(WizardType.GOOGLE_AI_STUDIO)"
+		>
+			<nz-card-meta nzTitle="use Google AI Studio"></nz-card-meta>
+		</nz-card>
+		<ng-template #googleAiStudioLogo>
+			<img src="images/provider-logos/google-ai-studio.svg" />
+		</ng-template>
 	</div>
 	<button nz-button nzType="primary" (click)="addNewProvider()">
 		Add new provider manually

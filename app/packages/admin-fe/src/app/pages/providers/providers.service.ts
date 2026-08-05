@@ -217,8 +217,12 @@ export class ProvidersService {
 		return !!response?.data?.['200'];
 	}
 
-	async getAvailableModels(id: string) {
-		const response = await this.be.providers.item({ id }).models.get();
+	async getAvailableModels(id: string, skipErrors?: number[]) {
+		const response = await this.be.providers.item({ id }).models.get(
+			skipErrors
+				? { headers: { 'skip-errors': skipErrors.join(',') } }
+				: undefined,
+		);
 		return response.data;
 	}
 
@@ -239,9 +243,15 @@ export class ProvidersService {
 		return response.data;
 	}
 
-	async pinModel(provider: Provider, modelData: ModelVariantRawApiResponse) {
+	async pinModel(
+		provider: Pick<Provider, 'id' | 'isLocal' | 'defaultMaxModelLen'>,
+		modelData: ModelVariantRawApiResponse,
+	) {
 		const maxModelLen =
-			modelData.max_model_len || modelData.context_length || 0;
+			modelData.max_model_len ||
+			modelData.context_length ||
+			provider.defaultMaxModelLen ||
+			0;
 		if (!maxModelLen) {
 			throw new Error('Model max model len is 0 or undefined');
 		}

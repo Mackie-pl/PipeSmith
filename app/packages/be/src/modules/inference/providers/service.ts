@@ -1,7 +1,7 @@
 import { ProviderInputCreate, ProviderInputUpdate } from "@prismabox/Provider";
 import { prisma } from "@be/db/db";
 import * as KeysService from "../keys/service";
-import { clearBaseUrl } from "@be/helpers";
+import { buildProviderApiUrl, clearBaseUrl } from "@be/helpers";
 import * as ProviderModel from "./model";
 import { CostProfileInputCreate } from "@prismabox/CostProfile";
 export class ProvidersService {
@@ -148,11 +148,12 @@ export class ProvidersService {
 				});
 			})
 			.filter((model) => {
-				return model.max_model_len;
+				return model.max_model_len ?? provider.defaultMaxModelLen;
 			})
 			.map((model) => {
 				return {
-					maxModelLen: model.max_model_len ?? 777,
+					maxModelLen:
+						model.max_model_len ?? provider.defaultMaxModelLen ?? 777,
 					model: {
 						connectOrCreate: {
 							where: {
@@ -202,16 +203,33 @@ export class ProvidersService {
 			where: {
 				id,
 			},
+			include: {
+				keys: {
+					select: {
+						id: true,
+					},
+				},
+			},
 		});
 
-		const openAICompatibleModelsPath = "/v1/models";
 		if (!item?.baseUrl || !item.isOpenAICompatible) {
 			throw new Error("Cannot get models from inference provider");
 		}
 
-		const baseUrl = clearBaseUrl(item.baseUrl);
+		const url = buildProviderApiUrl(
+			item.baseUrl,
+			"/models",
+			item.apiPathPrefix,
+		);
 
-		const response = await fetch(baseUrl + openAICompatibleModelsPath);
+		// some providers (eg. Google AI Studio) require auth even to list models
+		const headers: Record<string, string> = {};
+		if (item.keys.length > 0) {
+			const key = await KeysService.getDecryptedKey(item.keys[0].id);
+			headers.Authorization = `Bearer ${key}`;
+		}
+
+		const response = await fetch(url, { headers });
 		const json = await response.json();
 		if (!response.ok) {
 			throw new Error("Failed to get models from inference provider");

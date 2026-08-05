@@ -24,12 +24,20 @@ import type { ProviderInputCreate } from '@prismabox/Provider';
 import { WizardInterface } from './wizards/wizard.types';
 import { computed } from '@angular/core';
 import { OpenRouterWizardComponent } from './wizards/openrouter/openrouter';
+import { GoogleAiStudioWizardComponent } from './wizards/google-ai-studio/google-ai-studio';
 
 const WizardType = {
 	VLLM: 'vllm',
 	OPEN_ROUTER: 'openrouter',
+	GOOGLE_AI_STUDIO: 'google-ai-studio',
 } as const;
 type WizardType = (typeof WizardType)[keyof typeof WizardType];
+
+const WIZARD_LABELS: Record<WizardType, string> = {
+	vllm: 'vLLM',
+	openrouter: 'OpenRouter',
+	'google-ai-studio': 'Google AI Studio',
+};
 
 @Component({
 	selector: 'app-providers',
@@ -134,6 +142,7 @@ export class ProvidersComponent {
 		const type2Component = {
 			vllm: VllmWizardComponent,
 			openrouter: OpenRouterWizardComponent,
+			'google-ai-studio': GoogleAiStudioWizardComponent,
 		} as const;
 		const otherNames = this.providersResource
 			.value()
@@ -143,7 +152,7 @@ export class ProvidersComponent {
 			{ otherNames: string[] },
 			typeof ProviderInputCreate.static
 		>({
-			nzTitle: `Add ${type} as new provider`,
+			nzTitle: `Add ${WIZARD_LABELS[type]} as new provider`,
 			nzContent: type2Component[type],
 			// nzViewContainerRef: this.viewContainerRef,
 			nzData: {

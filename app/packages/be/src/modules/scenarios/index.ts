@@ -1,6 +1,7 @@
 import { Elysia } from "elysia";
 import { ScenarioService } from "./service";
 import { EvaluationScenarioModel } from "./model";
+import { deriveOutputSchema } from "./output-schema-generator";
 import { ScenarioInputUpdate } from "@prismabox/Scenario";
 
 export const evaluationScenarios = new Elysia({
@@ -53,6 +54,15 @@ export const evaluationScenarios = new Elysia({
 				400: EvaluationScenarioModel.validationError,
 				409: EvaluationScenarioModel.validationError,
 			},
+		},
+	)
+	.post(
+		"/derive-output-schema",
+		async ({ body }) => {
+			return await deriveOutputSchema(body);
+		},
+		{
+			body: EvaluationScenarioModel.deriveOutputSchemaBody,
 		},
 	)
 	.put(

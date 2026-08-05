@@ -93,6 +93,7 @@ export class ScenarioComponent {
 				this.router.navigate([], {
 					queryParams: { tab: 'overview' },
 					queryParamsHandling: 'merge',
+					replaceUrl: true,
 				});
 			}
 		});

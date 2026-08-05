@@ -12,17 +12,28 @@
 	<div>
 		<div nz-row [nzGutter]="8">
 			@for (scenario of scenarios(); track scenario.id) {
-				<div nz-col [nzSpan]="8">
-					<nz-card
-						nzTitle="{{ scenario.name }}"
-						[nzActions]="[actionSetting]"
-					>
-						<p>Card content</p>
+				<div
+					nz-col
+					[nzSpan]="8"
+					[style.--transition-name]="'scenario-name-' + scenario.id"
+				>
+					<nz-card [nzActions]="[actionSetting]">
+						<nz-card-meta
+							[nzTitle]="scenario.name"
+							[nzDescription]="descriptionTemplate"
+						></nz-card-meta>
+						@if (scenario.description) {
+							<p>{{ scenario.description }}</p>
+						}
 					</nz-card>
 					<ng-template #actionSetting>
 						<a [routerLink]="['/scenarios', scenario.id]">
+							Edit
 							<nz-icon nzType="setting" />
 						</a>
+					</ng-template>
+					<ng-template #descriptionTemplate>
+						<!-- This is the description -->
 					</ng-template>
 				</div>
 			}

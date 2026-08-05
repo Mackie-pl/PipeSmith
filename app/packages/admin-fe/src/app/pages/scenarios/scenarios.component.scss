@@ -1,3 +1,6 @@
 :host {
-  display: block;
+	display: block;
+	&::ng-deep .ant-card-meta-title {
+		view-transition-name: var(--transition-name);
+	}
 }

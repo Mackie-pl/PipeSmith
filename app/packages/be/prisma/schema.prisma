@@ -171,8 +171,8 @@ model Step {
 }
 
 enum HandlerType {
-    LLM
-    VISION
+    LLM // Chat LLM, incl. multimodal input (images/PDFs attached to the Example)
+    VISION // Traditional ML vision models (classifiers, detectors, OCR engines) - not implemented yet
     SCRIPT
     API
     ENTRY // Data entry point from Example

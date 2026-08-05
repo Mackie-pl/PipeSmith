@@ -238,7 +238,7 @@ export class ExampleComponent {
 
 	getAssetUrl(asset: Asset): string | null {
 		if (asset.storageKey) {
-			return `${this.edenConfig.baseUrl}/uploads/${asset.storageKey}`;
+			return `${this.edenConfig.baseUrl}/uploads/${encodeURIComponent(asset.storageKey)}`;
 		}
 		return asset.sourceUrl;
 	}

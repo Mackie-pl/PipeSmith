@@ -112,17 +112,47 @@
 					></app-output-form>
 				} @else if (field.kind === "array" && field.itemsSchema) {
 					@for (item of arrayItems(field); track $index) {
-						<div class="item">
-							<span class="item__index">{{ $index + 1 }}</span>
-							<div class="item__value">
-								@if (field.itemsObjectSchema) {
+						@let itemCard = !!field.itemsObjectSchema;
+						<div class="item" [class.item--card]="itemCard">
+							<div class="item__head">
+								<span class="item__index">{{ $index + 1 }}</span>
+								@if (itemCard) {
+									<span class="item__title"
+										>{{ field.name }} item</span
+									>
+								} @else {
+									<div class="item__value">
+										<app-value-control
+											[schema]="field.itemsSchema"
+											[controlName]="
+												controlName(field.name, $index)
+											"
+											[value]="item"
+											(valueChange)="
+												setArrayItem(field, $index, $event)
+											"
+										/>
+									</div>
+								}
+								<button
+									type="button"
+									class="field__icon field__icon--danger item__remove"
+									nz-tooltip
+									nzTooltipTitle="Remove this item"
+									[attr.aria-label]="
+										'Remove item ' + ($index + 1) + ' of ' + field.name
+									"
+									(click)="removeArrayItem(field, $index)"
+								>
+									<nz-icon nzType="delete" />
+								</button>
+							</div>
+
+							@if (field.itemsObjectSchema) {
+								<div class="item__body">
 									<app-output-form
 										[path]="
-											path() +
-											'.' +
-											field.name +
-											'.' +
-											$index
+											path() + '.' + field.name + '.' + $index
 										"
 										[parentName]="field.name"
 										[depth]="depth() + 1"
@@ -132,31 +162,8 @@
 											setArrayItem(field, $index, $event)
 										"
 									></app-output-form>
-								} @else {
-									<app-value-control
-										[schema]="field.itemsSchema"
-										[controlName]="
-											controlName(field.name, $index)
-										"
-										[value]="item"
-										(valueChange)="
-											setArrayItem(field, $index, $event)
-										"
-									/>
-								}
-							</div>
-							<button
-								type="button"
-								class="field__icon field__icon--danger"
-								nz-tooltip
-								nzTooltipTitle="Remove this item"
-								[attr.aria-label]="
-									'Remove item ' + ($index + 1) + ' of ' + field.name
-								"
-								(click)="removeArrayItem(field, $index)"
-							>
-								<nz-icon nzType="delete" />
-							</button>
+								</div>
+							}
 						</div>
 					}
 					<button
