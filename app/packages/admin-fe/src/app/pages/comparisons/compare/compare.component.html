@@ -1,0 +1,204 @@
+@if (loading()) {
+	<nz-spin nzSimple></nz-spin>
+} @else if (runs().length === 0) {
+	<nz-empty
+		nzNotFoundContent="No runs for this scenario yet. Run an experiment against it, then publish scores onto the runs."
+	></nz-empty>
+} @else {
+	<div class="compare">
+		<div class="compare__toolbar">
+			<label>
+				Quality metric
+				<nz-select
+					[ngModel]="metric()"
+					(ngModelChange)="metric.set($event)"
+					[nzDisabled]="availableMetrics().length === 0"
+					nzPlaceHolder="no scores published"
+				>
+					@for (name of availableMetrics(); track name) {
+						<nz-option [nzValue]="name" [nzLabel]="name"></nz-option>
+					}
+				</nz-select>
+			</label>
+			<label
+				nz-tooltip
+				nzTooltipTitle="A model re-run after a prompt, schema or harness change is a different experiment under the same name. Turn this off to see every run and compare them against each other."
+			>
+				<nz-switch
+					[ngModel]="latestPerModel()"
+					(ngModelChange)="latestPerModel.set($event)"
+					nzSize="small"
+				></nz-switch>
+				Latest run per model
+			</label>
+			<button nz-button nzType="primary" (click)="openModal()">
+				<nz-icon nzType="plus" />
+				Run another model
+			</button>
+			<span class="compare__hint">
+				Cost is measured by PipeSmith; quality is whatever a scorer published
+				onto the run. Teal points are on the cost/quality frontier — nothing
+				cheaper scored higher.
+			</span>
+		</div>
+
+		@if (pendingRun(); as pending) {
+			<nz-alert
+				[nzType]="awaitingScore() ? 'warning' : 'info'"
+				nzShowIcon
+				[nzMessage]="pendingMessage"
+				[nzDescription]="pendingDescription"
+			>
+			</nz-alert>
+			<ng-template #pendingMessage>
+				{{ pending.modelName }} — {{ pending.status | lowercase }}
+				@if (pending.total > 0) {
+					({{ pending.completed }}/{{ pending.total }} steps)
+				}
+			</ng-template>
+			<ng-template #pendingDescription>
+				@if (awaitingScore()) {
+					The run finished and its cost is recorded, but no quality score has
+					been published for it yet — PipeSmith runs and prices a model, it
+					cannot judge the answers. Score it and the point appears here:
+					<code class="compare__command">{{ scoreCommand() }}</code>
+					<br />
+					This page keeps checking for a minute; reload any time after that.
+				} @else {
+					Watching this run. The chart updates on its own when it lands and a
+					score is published for it.
+				}
+			</ng-template>
+		}
+
+		@if (points().length === 0) {
+			<nz-empty
+				nzNotFoundContent="These runs carry no published scores yet, so there is nothing to plot."
+			></nz-empty>
+		} @else {
+			<div class="compare__chart">
+				<canvas #canvas></canvas>
+			</div>
+		}
+
+		<nz-table
+			#scoreTable
+			[nzData]="points()"
+			[nzShowPagination]="false"
+			nzSize="small"
+		>
+			<thead>
+				<tr>
+					<th>Model</th>
+					<th>{{ metric() }}</th>
+					<th>Cost / example</th>
+					<th>Total cost</th>
+					<th
+						nz-tooltip
+						nzTooltipTitle="PipeSmith's own check: the output matched the example's expected output exactly, field for field. A partially correct extraction counts as 0 here — that is what the quality metric is for."
+					>
+						Exact match
+					</th>
+					<th>Weakest fields</th>
+					<th>Run</th>
+				</tr>
+			</thead>
+			<tbody>
+				@for (point of scoreTable.data; track point.run.id) {
+					<tr>
+						<td>
+							{{ point.label }}
+							@if (frontier().has(point.run.id)) {
+								<nz-tag nzColor="green">frontier</nz-tag>
+							}
+						</td>
+						<td>{{ formatValue(point.value) }}</td>
+						<td>{{ formatUsd(point.costPerExample) }}</td>
+						<td>{{ totalUsd(point.run) }}</td>
+						<td>
+							{{ point.run.succeededExamples }}/{{ point.run.totalExamples }}
+						</td>
+						<td class="compare__fields">
+							@for (field of weakestFields(point.run); track field.field) {
+								<span
+									nz-tooltip
+									[nzTooltipTitle]="field.field + ' agreement'"
+									>{{ field.field }}
+									{{ (field.value * 100).toFixed(0) }}%</span
+								>
+							} @empty {
+								<span class="compare__muted">—</span>
+							}
+						</td>
+						<td>
+							<a [routerLink]="['/experiments', point.run.experimentId]"
+								>#{{ point.run.id }}</a
+							>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</nz-table>
+
+		@if (unscoredRuns().length > 0) {
+			<div class="compare__unscored">
+				<h4>Unscored runs</h4>
+				<p class="compare__hint">
+					These ran against this scenario but nobody published a score, so they
+					cannot be placed on the chart.
+				</p>
+				<ul>
+					@for (run of shownUnscoredRuns(); track run.id) {
+						<li>
+							<a [routerLink]="['/experiments', run.experimentId]"
+								>#{{ run.id }}</a
+							>
+							<span>{{ run.modelName ?? run.experimentName }}</span>
+							<nz-tag>{{ run.status }}</nz-tag>
+							<span class="compare__muted">
+								{{ totalUsd(run) }}
+							</span>
+						</li>
+					}
+					@if (hiddenUnscoredCount() > 0) {
+						<li class="compare__muted">
+							and {{ hiddenUnscoredCount() }} older unscored run(s)
+						</li>
+					}
+				</ul>
+			</div>
+		}
+	</div>
+
+	<nz-modal
+		[nzVisible]="modalOpen()"
+		nzTitle="Run another model on this dataset"
+		[nzOkText]="starting() ? 'Starting…' : 'Run'"
+		[nzOkLoading]="starting()"
+		[nzOkDisabled]="modelName().trim().length === 0"
+		(nzOnOk)="startRun()"
+		(nzOnCancel)="modalOpen.set(false)"
+	>
+		<ng-container *nzModalContent>
+			<p>
+				Paste the provider's exact model slug. If it is not pinned yet it will
+				be pinned first, with its prices — a model pinned without them runs fine
+				and reports as free, which puts it at the origin of this chart.
+			</p>
+			<input
+				nz-input
+				placeholder="e.g. google/gemini-2.5-flash-lite"
+				[ngModel]="modelName()"
+				(ngModelChange)="modelName.set($event)"
+				(keydown.enter)="startRun()"
+			/>
+			<p class="compare__hint">
+				Runs the pipeline your most recent experiment on this dataset used,
+				pointed at this model.
+			</p>
+			@if (startError()) {
+				<nz-alert nzType="error" [nzMessage]="startError()!"></nz-alert>
+			}
+		</ng-container>
+	</nz-modal>
+}

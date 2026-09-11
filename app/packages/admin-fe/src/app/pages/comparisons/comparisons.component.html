@@ -1,0 +1,60 @@
+<nz-page-header>
+	<nz-page-header-title>Comparisons</nz-page-header-title>
+	<nz-page-header-subtitle>
+		cost against quality, per dataset
+	</nz-page-header-subtitle>
+</nz-page-header>
+
+@if (loading()) {
+	<nz-spin nzSimple></nz-spin>
+} @else if (summaries().length === 0) {
+	<nz-empty
+		nzNotFoundContent="Nothing has been run yet. Run an experiment against a scenario, then score its runs to compare models."
+	></nz-empty>
+} @else {
+	<nz-table
+		#summaryTable
+		[nzData]="summaries()"
+		[nzShowPagination]="false"
+		nzSize="small"
+	>
+		<thead>
+			<tr>
+				<th>Dataset</th>
+				<th>Models</th>
+				<th
+					nz-tooltip
+					nzTooltipTitle="Runs carrying published quality scores, out of all runs. Unscored runs still cost money — open the comparison to see them."
+				>
+					Scored
+				</th>
+				<th>Best accuracy</th>
+				<th>Spent</th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+			@for (row of summaryTable.data; track row.scenarioId) {
+				<tr>
+					<td>
+						<a [routerLink]="['/comparisons', row.scenarioId]">{{
+							row.scenarioName
+						}}</a>
+					</td>
+					<td>{{ row.models }}</td>
+					<td>{{ row.scoredRuns }}/{{ row.runs }}</td>
+					<td>
+						{{ formatAccuracy(row.bestAccuracy) }}
+						@if (row.bestModel) {
+							<span class="comparisons__muted">{{ row.bestModel }}</span>
+						}
+					</td>
+					<td>{{ formatUsd(row.totalCostUsd) }}</td>
+					<td>
+						<a [routerLink]="['/comparisons', row.scenarioId]">Compare</a>
+					</td>
+				</tr>
+			}
+		</tbody>
+	</nz-table>
+}

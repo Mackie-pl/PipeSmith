@@ -191,6 +191,55 @@ export class ExperimentsConnector {
 		return response.data.data;
 	}
 
+	/**
+	 * Every run of a scenario with its cost and whatever quality scores were
+	 * published onto it. Runs nobody scored come back with `metrics: null` —
+	 * the Compare tab shows them rather than hiding them, because a run that
+	 * cost money and was never judged is worth noticing.
+	 */
+	async getScoredRuns(scenarioId?: number) {
+		const response = await this.be.experiments.scored.get({
+			// Omitted entirely for the comparisons index, which groups every
+			// scenario's runs from a single request.
+			query: scenarioId === undefined ? {} : { scenarioId },
+		});
+		if (!response.data) {
+			throw new Error('Failed to fetch scored runs');
+		}
+		return response.data.runs;
+	}
+
+	/**
+	 * Run this dataset against another model, named by its catalog slug.
+	 *
+	 * One backend call on purpose: it pins the model if needed, retargets the
+	 * pipeline's LLM step, mints a version and starts the run. Splitting that
+	 * across the client would mean reimplementing relation-connects, the
+	 * whole-graph step PUT and cost-profile conversion here.
+	 */
+	async runWithModel(params: { scenarioId: number; modelName: string }) {
+		const response = await this.be.experiments['run-with-model'].post(
+			params,
+			// Bad slugs are the common case; shown in the modal, not as a toast.
+			{ headers: { 'skip-errors': '500' } },
+		);
+		if (!response.data) {
+			const error = response.error?.value as { message?: string } | undefined;
+			throw new Error(error?.message ?? 'Failed to start the run');
+		}
+		return response.data;
+	}
+
+	/** Step counts for a run in flight — what the Compare tab polls while it
+	 *  waits for a new model's point to appear. */
+	async getRunStatus(runId: number) {
+		const response = await this.be.experiments.runs({ runId }).status.get();
+		if (!response.data) {
+			throw new Error('Failed to fetch run status');
+		}
+		return response.data;
+	}
+
 	async getPrice(
 		params: {
 			scenarioId: number;
@@ -221,3 +270,7 @@ export type SingleExperiment = Awaited<
 >;
 
 export type SingleExperimentRun = NonNullable<SingleExperiment>['runs'][number];
+
+export type ScoredRun = Awaited<
+	ReturnType<ExperimentsConnector['getScoredRuns']>
+>[number];

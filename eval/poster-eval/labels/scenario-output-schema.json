@@ -14,6 +14,10 @@
       "format": "date",
       "nullable": true
     },
+    "repeat": {
+      "type": "string",
+      "description": "rytm powtórzeń w zakresie date_start–date_end: \"codziennie\" albo dni tygodnia po przecinku (pn,wt,sr,cz,pt,sb,nd); gdy ustawisz, date_end jest obowiązkowe; \"\" gdy wydarzenie jednorazowe"
+    },
     "time_start": {
       "type": "string",
       "nullable": true
@@ -166,6 +170,7 @@
     "title",
     "date_start",
     "date_end",
+    "repeat",
     "time_start",
     "time_end",
     "venue",

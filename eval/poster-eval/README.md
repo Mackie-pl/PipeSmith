@@ -15,6 +15,7 @@ bun eval/poster-eval/cli.ts help
 src/           core — pure functions, JSON in / JSON out, never prints
   client.ts    HTTP + TLS + secret redaction
   schema.ts    the event contract, wire-form stripping, canonical ordering
+  series.ts    `repeat` expanded and compressed - the calendar-poster encoding
   models.ts    catalog browsing and pinning
   dataset.ts   scenario, examples, poster upload, labels
   pipeline.ts  ENTRY -> LLM -> EXIT construction and per-model retargeting
@@ -40,10 +41,39 @@ bun eval/poster-eval/cli.ts labels     # what still needs ground truth
 bun eval/poster-eval/cli.ts models --max-cost 0.5 --strict-only
 bun eval/poster-eval/cli.ts pin google/gemini-2.5-flash-lite
 bun eval/poster-eval/cli.ts sweep --models google/gemini-2.5-flash-lite,openai/gpt-5-nano --wait
-bun eval/poster-eval/cli.ts score 12 13
+bun eval/poster-eval/cli.ts score 12 13 --publish
 ```
 
+`--publish` writes each score onto its Run, which is what the admin UI's
+**Comparisons** section charts (`/comparisons/<scenarioId>`). Without it the runs
+still appear there, listed as unscored — they cost money and nobody judged them.
+
+To make that automatic, leave the watcher running:
+
+```bash
+bun eval/poster-eval/cli.ts watch
+```
+
+It scores and publishes every finished run nobody has scored. That is what makes
+the Comparisons page's **Run another model** button feel like one action: the
+platform starts the run and prices it, the watcher supplies the quality number,
+and the point appears on the chart on its own a few seconds later. Without a
+watcher the run still lands — it just sits in the unscored list with the command
+to score it.
+
 `sweep` spends real money on the provider key. `models` and `pin` do not.
+
+After changing the contract (`labels/scenario-output-schema.json` or the
+builders), push both halves — the schema is not installed by `setup`, and labels
+live in the backend, not in the files:
+
+```bash
+bun eval/poster-eval/labels/build-scenario-schema.ts
+bun eval/poster-eval/labels/build-labels.ts
+bun eval/poster-eval/labels/build-beach-calendar.ts
+bun eval/poster-eval/cli.ts set-schema eval/poster-eval/labels/scenario-output-schema.wrapped.json
+for id in 3 4 5 6 7 8; do bun eval/poster-eval/cli.ts label $id eval/poster-eval/labels/$id.json; done
+```
 
 ## Backend facts this tool encodes
 
@@ -105,6 +135,44 @@ Discovered the hard way; they are the reason the code looks like it does.
   `labels/scenario-output-schema.json`) and let the LLM step's `outputSchema`
   carry the strict one. Note its numeric bounds are `min`/`max`, **not** JSON
   Schema's `minimum`/`maximum`.
+- **ENTRY and EXIT need a valid `outputSchema`, or the run dies claiming a
+  cycle.** Execution reads the PipelineVersion snapshot through
+  `stepsSnapshotParser`, which runs `Value.Check(StepCleared, step)` and
+  **silently drops** any step that fails. `StepCleared` types `outputSchema` as
+  `OutputSchema`, and both `null` and `{}` fail it — every branch of that union
+  requires `type`. The backend creates ENTRY and EXIT with no schema, so both
+  vanish from the plan, the LLM step is left depending on a step that no longer
+  exists, and Kahn's algorithm reports the shortfall as **`Circular dependency
+  detected in pipeline`** — on a graph that is a straight line. `pipeline.ts`
+  therefore sends `{type: "object"}` for any step without a schema of its own.
+  Cost of learning this: one failed sweep, and an error naming neither the real
+  step nor the real problem.
+- **Strict mode wants `additionalProperties: false` on EVERY object.** OpenAI
+  rejects the request outright — "In context=('properties','followups','items'),
+  'additionalProperties' is required to be supplied and to be false" — while
+  Gemini, Qwen and Mistral accept the same schema without it. Leave it off and
+  the sweep does not fail loudly; it just excludes one vendor from the
+  comparison. `build-scenario-schema.ts` closes the envelope and the followup
+  object for that reason.
+- **Nothing computes quality.** The backend measures cost (`Run.totalCostNano`)
+  and per-example validity, but accuracy needs the dataset's own notion of
+  equality — this one has to expand recurrence rules on both sides first — so no
+  generic runner can produce it. `Run.metrics` is an opaque JSON column for
+  whoever can: `score --publish` writes there, and the **Comparisons** section of
+  the admin UI plots cost from the platform against whatever metrics it finds.
+  Adding a metric needs no migration and no frontend change; the axis picker
+  reads whatever the runs carry.
+- **The EXIT comparison used to crash on `null`.** `typeof null` is "object", so
+  a model answering `null` where ground truth holds an object or array passed the
+  type check in `compareWithExpected` and reached `validateObject`/`validateArray`,
+  which do `Object.keys(actual)` and `actual.length` — TypeError, step FAILED, no
+  output stored, and the scorer reads the whole example as unparseable. Any
+  nullable schema triggers it on the first empty optional field, which is to say
+  constantly: it cost `gpt-5-nano` 3 of 6 posters and dropped `qwen3-vl-8b` from
+  45.9% to 18.9% accuracy — a number that says nothing about either model.
+  **Fixed** in `exit.ts`: null is compared as a value and mismatches are reported,
+  not thrown. Re-score any run recorded before that fix; the old numbers are the
+  bug, not the model.
 - **The SCRIPT handler is stubbed off.** `execute()` returns an error before
   doing anything and `validateConfig()` always returns invalid, so normalisation
   cannot yet be done as a pipeline step (see "Ordering" below).
@@ -118,6 +186,23 @@ Discovered the hard way; they are the reason the code looks like it does.
   `date_start, time_start, title` before comparison, and the same ordering is
   stated in the prompt. The architecturally right fix is a normalisation step in
   the pipeline itself — blocked until the SCRIPT handler exists.
+- **Recurrence is scored expanded, stored compressed.** The contract carries
+  `repeat` ("codziennie", or `pn,wt,sr…`) so a weekly activity on a calendar
+  poster is one event with a date range instead of thirty. It is compression on
+  the wire only - upstream expands it into single-day records the moment
+  extraction returns - so `score.ts` expands **both sides** before comparing.
+  Otherwise the eval would grade an encoding choice: a model that compresses
+  against a written-out label would score near zero with nothing wrong in its
+  data. Ground truth is stored compressed because that is the form a human can
+  review in the example editor (example 5 is 18 rows instead of 72).
+
+  The labels are compressed **by `compressSeries`, never by hand**. A group
+  collapses only when the rhythm reproduces its printed dates exactly, so the
+  beach calendar's every-other-Wednesday sensory classes (1, 15, 29 July) stay
+  three separate events - `sr` would silently promise the 8th and the 22nd. Two
+  dates are left alone as well (`MIN_SERIES`): a weekend event printed in both
+  cells is a date range, not a recurrence. Neither floor constrains the models,
+  which are free to compress from two.
 - **Reference date is pinned** (`POSTER_EVAL_REFERENCE_DATE`, default
   `2026-06-01`). The prompt inherits production's *"pomiń wydarzenia zakończone
   przed dzisiejszą datą"*, so a reference date after the posters' events makes
@@ -127,6 +212,21 @@ Discovered the hard way; they are the reason the code looks like it does.
   passed in as input context so the model has something to copy rather than
   invent. `followups` is likewise not scored.
 - **Temperature 0.** A model comparison should not also measure sampling noise.
+- **Output cap at 32k, measured not guessed.** The 72-event beach calendar sets
+  the floor. `gemini-2.5-flash-lite` truncated on it at 8000 and again at 16000 —
+  the second time reported as `Property name must be a string literal`, which
+  reads like a bad model rather than a short leash. Raising the cap to 32000 took
+  the *same model* from 5/6 posters to 6/6, accuracy 30.6% → 39.6%, and mean
+  event-count error 14.3 → 2.3. Any run below that cap is measuring the harness.
+  Output tokens bill as generated, so the headroom is free on every other poster.
+- **A run fires all six posters at once, which some providers refuse.**
+  `createExecutionPlan` puts every example of a layer in one batch, so a run is
+  six concurrent calls to the same model — and `mistral-small-3.2-24b` answered
+  429 on five of six, even when swept alone. The resulting 4.2% is a rate limit,
+  not a model. The platform has the switch for this (`Provider.noParallel`
+  serialises a whole provider) and `ModelVariant.noParallel` exists per model but
+  **nothing reads it** — `run-service.ts` only checks the provider. Until that is
+  wired up, read any run whose failures are 429s as *not measured*.
 - **`schemaType` follows the model.** Models advertising `structured_outputs` get
   strict `node-output-schema`; the rest get `json-object`. Without this you
   measure structured-output support rather than extraction quality — record which
@@ -139,24 +239,33 @@ filled (null and `""` both count as absent). Available the moment a sweep ends,
 and enough to eliminate weak models.
 
 `accuracy` is field-level agreement with ground truth over the canonical
-ordering. Events missed or invented are charged as fully wrong via
-`eventCountError`, so finding 1 of 72 events cannot score 100%.
+ordering, computed after `repeat` is expanded on both sides. Events missed or
+invented are charged as fully wrong via `eventCountError`, so finding 1 of 72
+events cannot score 100%.
+
+The `emit/evt` column is events written over events after expansion. It is not a
+quality number - read it next to `$/poster`, because compressing a calendar is
+purely an output-token saving. A model that sets `repeat` but omits `date_end`
+shows up here as a large event shortfall, which is exactly what production does
+with such a record: it refuses to guess the range and the entry stays one-off.
 
 `score --json` emits per-example and per-field detail; the text output flags the
 weakest fields per run, which is what tells you *why* a cheap model is cheap.
 
 ## The dataset
 
-Six posters, 102 labeled events, deliberately uneven:
+Six posters, 102 labeled events, deliberately uneven. `stored` is rows in the
+label file, `expanded` is events after `repeat` is expanded — scoring uses the
+second, review uses the first:
 
-| id | poster | events | what it tests |
-|----|--------|--------|---------------|
-| 3 | Happy Bus | 1 | multi-day event, free admission, a real followup URL |
-| 4 | Odyseja małego bohatera | 1 | `sub_slots` — a 9-item programme that must **not** become 9 events |
-| 5 | Kalendarz na plaży | 72 | dense two-month grid; 4 themed Saturdays are containers with sub-slots |
-| 6 | Letnie półkolonie | 2 | one poster split into two `turnus` events, price and age ranges |
-| 7 | Mały Broadway | 1 | **no year printed** — year must be inferred from the reference date |
-| 8 | Lato z Biblioteką | 25 | two-month calendar; venue differs per row (library vs Ptasi Park) |
+| id | poster | stored | expanded | what it tests |
+|----|--------|--------|----------|---------------|
+| 3 | Happy Bus | 1 | 1 | multi-day event, free admission, a real followup URL |
+| 4 | Odyseja małego bohatera | 1 | 1 | `sub_slots` — a 9-item programme that must **not** become 9 events |
+| 5 | Kalendarz na plaży | 18 | 72 | dense two-month grid; 8 weekday rhythms, 4 themed Saturdays are containers with sub-slots, and one every-other-Wednesday class that must **not** become a rhythm |
+| 6 | Letnie półkolonie | 2 | 2 | one poster split into two `turnus` events, price and age ranges |
+| 7 | Mały Broadway | 1 | 1 | **no year printed** — year must be inferred from the reference date |
+| 8 | Lato z Biblioteką | 18 | 25 | two-month calendar; venue differs per row (library vs Ptasi Park); one clean weekly rhythm among irregular dates |
 
 Labels are generated by the builders in `labels/`, not hand-typed, because
 transcription errors in ground truth are invisible and poison every number

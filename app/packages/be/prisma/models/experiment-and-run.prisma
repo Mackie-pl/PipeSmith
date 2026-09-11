@@ -50,6 +50,22 @@ model Run {
     failedExamples        Int   @default(0)
     validationErrorCounts Json?
 
+    /// Quality scores published by whoever scored this run — see
+    /// PUT /experiments/runs/:runId/metrics.
+    ///
+    /// Deliberately opaque to the platform. "Accuracy" is not a property a
+    /// generic runner can compute: it needs the dataset's own notion of two
+    /// values being equal (the poster eval, for one, has to expand recurrence
+    /// rules on both sides before anything lines up), and baking one dataset's
+    /// notion in here would quietly mis-score every other. So the platform owns
+    /// execution, cost and validity; the scorer owns quality and writes it back.
+    ///
+    /// Shape by convention, not by schema: `{metrics: {name: number}, labels?:
+    /// {name: string}, scorer?: string, scoredAt?: string}`. The comparison view
+    /// plots whatever numeric metrics it finds, so a new metric needs no
+    /// migration.
+    metrics Json?
+
     @@index([experimentId])
 }
 

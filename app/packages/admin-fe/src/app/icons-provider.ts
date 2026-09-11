@@ -38,6 +38,7 @@ import {
 	CalendarOutline,
 	ClockCircleOutline,
 	CloseCircleFill,
+	LineChartOutline,
 } from '@ant-design/icons-angular/icons';
 
 export const icons = [
@@ -84,4 +85,6 @@ export const icons = [
 	CalendarOutline,
 	ClockCircleOutline,
 	CloseCircleFill,
+	// Comparisons, in the sidebar.
+	LineChartOutline,
 ];

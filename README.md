@@ -11,6 +11,7 @@
 - **Visual Pipeline Editor**: Build complex extraction workflows using a node-based editor (powered by [Rete.js](https://retejs.org/)).
 - **LLM Integration**: Support for OpenAI and local models via [vLLM](https://github.com/vllm-project/vllm).
 - **Experiment Tracking**: Specialized modules for running extraction scenarios and tracking performance metrics.
+- **Scenario Evaluations**: Binary correctness or weighted rubrics with rule, LLM, and human graders. Preview criteria, review saved outputs, and publish revisioned scores to comparisons through the UI or MCP.
 - **Vector Database**: Integrated PostgreSQL with `pgvector` for semantic search and embedding storage (well, in future).
 - **Modern Stack**: Built with performance in mind using Bun, ElysiaJS, and Angular.
 
@@ -69,7 +70,19 @@ This maps `pipesmith.localhost` to `127.0.0.1`.
 
 ### 3. Generate TLS certificates
 
-The backend serves HTTPS, so it needs a certificate before it will boot:
+The backend serves HTTPS, so it needs a certificate before it will boot.
+On Windows, install [mkcert](https://github.com/FiloSottile/mkcert) once
+(`choco install mkcert`), then run:
+
+```powershell
+.\scripts\ensure-local-certs.ps1
+```
+
+This installs mkcert's local CA into Windows trust and generates certificates
+for Docker and native Bun. Native startup runs this step automatically.
+Git Bash's `gen-certs.sh` also delegates to this Windows setup.
+
+On Linux/macOS, use the OpenSSL generator:
 
 ```bash
 ./scripts/gen-certs.sh
@@ -125,7 +138,15 @@ bun install
 .\scripts\pg-local.ps1 init
 ```
 
-Certificates come from `./scripts/gen-certs.sh` (run it in Git Bash) as described above.
+Install `mkcert` once (`choco install mkcert`). `dev-local.ps1` then handles
+certificates automatically: it checks Windows trust, verifies the certificate's
+CA, key, hostnames and expiry, renews within 30 days of expiry, and synchronizes
+`certs/` with `app/packages/be/certs/`. No Git Bash step is needed.
+
+The CA and its private key stay in mkcert's user data directory (`mkcert -CAROOT`),
+outside the checkout, so deleting project certificates does not replace the
+trusted CA. The CA itself still has a finite lifetime; startup reports when it
+needs renewal. Never share or commit its private key.
 
 ### Day to day
 
@@ -148,18 +169,29 @@ providers such as OpenAI and OpenRouter work exactly the same.
 
 ### 6. Known issues
 
-- Certs are self-signed. The frontend calls the backend over HTTPS via XHR, and
-  the browser will reject that until the CA is trusted. Fix it once:
+- On Windows, local TLS is managed by `dev-local.ps1`. To repair certificates
+  independently of database/backend startup:
 
   ```powershell
-  certutil -addstore -user Root .\certs\ca.pem   # then fully restart the browser
+  .\scripts\ensure-local-certs.ps1
   ```
 
-  Or open https://pipesmith.localhost:3000/ and click through the warning — but
-  that only lasts for the session. Note `bun --watch` watches `src/` only, so
-  after regenerating certs you must restart the backend for them to take effect.
+  Fully close and reopen the browser after the first CA installation. Restart
+  the backend after changing certificates: `bun --watch` watches `src/` only.
+  Browser warning exceptions are temporary and do not repair CA trust. For a
+  browser with its own trust store, import `certs/ca.pem` into that browser.
+  Linux/macOS users of the OpenSSL generator must trust `certs/ca.pem` manually.
 - Make to use common lib folder for all workspaces in monorepo. If node_modules get created in individual packages folder, Elysia/Eden might complain - you'll need to remove those node_modules from packages dir.
 - Install packages using bun install, to install them on container - use scripts\bun-reinstall.sh
+
+## AI agent access (MCP)
+
+PipeSmith includes a stdio MCP server for creating scenarios, setting output
+schemas, adding examples, building simple extraction pipelines, and creating,
+running and inspecting experiments through the existing backend API.
+
+See [MCP setup and agent workflow](app/packages/mcp/README.md) for client
+configuration, available tools, and an end-to-end example.
 
 ## 🤝 Contributing
 

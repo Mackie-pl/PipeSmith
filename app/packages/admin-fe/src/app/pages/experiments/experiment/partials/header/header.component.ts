@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NzBreadCrumbModule } from 'ng-zorro-antd/breadcrumb';
+import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -33,6 +34,7 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 		NzSpaceModule,
 		NzDropDownModule,
 		NzButtonModule,
+		NzToolTipModule,
 		Price,
 	],
 	templateUrl: './header.component.html',

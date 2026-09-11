@@ -143,6 +143,30 @@ export const experiments = new Elysia({
 			body: ExperimentInputCreate,
 		},
 	)
+	/**
+	 * "Run this dataset against another model" — pin if needed, retarget the
+	 * pipeline, mint a version, start the run. One call, because doing it in four
+	 * from a client means reimplementing the traps in each of them.
+	 */
+	.post(
+		"/run-with-model",
+		async ({ body }) => {
+			const response = await ExperimentsService.runWithModel(body);
+			return response;
+		},
+		{
+			body: t.Object({
+				scenarioId: t.Number(),
+				/** Exact catalog slug, e.g. "google/gemini-2.5-flash-lite". */
+				modelName: t.String({ minLength: 1 }),
+				/** Defaults to the pipeline the scenario's last experiment used. */
+				pipelineId: t.Optional(t.Number()),
+				/** Defaults to the provider serving the pipeline's current model. */
+				providerId: t.Optional(t.Number()),
+				name: t.Optional(t.String()),
+			}),
+		},
+	)
 	.post(
 		"/:id/run-with-new-pipeline-version",
 		async ({ params, body }) => {
@@ -211,6 +235,63 @@ export const experiments = new Elysia({
 		},
 		{
 			params: t.Object({ runId: t.Numeric() }),
+		},
+	)
+	/**
+	 * Publish quality scores for a run. The body is stored as-is: what counts as
+	 * accuracy belongs to whoever knows the dataset, not to the runner.
+	 */
+	.put(
+		"/runs/:runId/metrics",
+		async ({ params, body }) => {
+			const response = await ExperimentsService.setRunMetrics(
+				parseInt(params.runId.toString()),
+				body,
+			);
+			return response;
+		},
+		{
+			params: t.Object({ runId: t.Numeric() }),
+			body: t.Object(
+				{
+					metrics: t.Record(t.String(), t.Number()),
+					labels: t.Optional(t.Record(t.String(), t.String())),
+					scorer: t.Optional(t.String()),
+					scoredAt: t.Optional(t.String()),
+				},
+				// Extra keys ride along untouched: the scorer knows things the
+				// platform does not, and a 422 for carrying them would push it into
+				// keeping its own store.
+				{ additionalProperties: true },
+			),
+		},
+	)
+	/** Drop a published score. Needed because "we did not measure this" and
+	 *  "we measured zero" are different claims about a model. */
+	.delete(
+		"/runs/:runId/metrics",
+		async ({ params }) => {
+			const response = await ExperimentsService.setRunMetrics(
+				parseInt(params.runId.toString()),
+				null,
+			);
+			return response;
+		},
+		{
+			params: t.Object({ runId: t.Numeric() }),
+		},
+	)
+	.get(
+		"/scored",
+		async ({ query }) => {
+			const response = await ExperimentsService.getScoredRuns(
+				query.scenarioId,
+			);
+			return response;
+		},
+		{
+			// Optional: the comparisons index needs every scenario's runs at once.
+			query: t.Object({ scenarioId: t.Optional(t.Numeric()) }),
 		},
 	)
 	.get(

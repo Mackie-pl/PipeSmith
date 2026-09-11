@@ -13,7 +13,7 @@
  */
 
 import type { Client } from "./client";
-import { SORT_INSTRUCTION } from "./schema";
+import { SERIES_INSTRUCTION, SORT_INSTRUCTION } from "./schema";
 
 export interface StepRecord {
 	id: number;
@@ -40,6 +40,7 @@ export const buildSystemPrompt = (referenceDate: string) =>
 		`Przyjmij, że dzisiaj jest ${referenceDate}.`,
 		"Zwróć wyłącznie JSON zgodny ze schematem - bez komentarzy i bez bloków kodu.",
 		"Jeden plakat może zawierać wiele wydarzeń (np. kalendarz imprez) - wypisz każde osobno.",
+		SERIES_INSTRUCTION,
 		SORT_INSTRUCTION,
 		'Gdy pole jest nieznane: użyj null tam, gdzie schemat dopuszcza null, oraz "" w polach tekstowych.',
 		"Nie zgaduj source_url - zostaw wartość przekazaną na wejściu albo pusty string.",
@@ -68,7 +69,22 @@ export function buildLLMHandlerConfig(options: LLMStepOptions) {
 		// Zero temperature: an eval comparing models should not also be
 		// measuring sampling noise.
 		temperature: options.temperature ?? 0,
-		maxTokens: options.maxTokens ?? 8000,
+		/**
+		 * 32k, and the number is measured rather than chosen.
+		 *
+		 * The 72-event beach calendar is the whole reason: at 8000
+		 * `gemini-2.5-flash-lite` was cut off mid-string (run #2, "Unterminated
+		 * string"), at 16000 it still died on the same poster ("Property name
+		 * must be a string literal" - truncation again, wearing a different
+		 * message), and at 32000 the identical model went from 5/6 posters to
+		 * 6/6, accuracy 30.6% -> 39.6%, and mean event-count error 14.3 -> 2.3.
+		 *
+		 * None of that was a model getting better; it was the harness getting out
+		 * of the way. A cap that only bites on the densest poster measures the
+		 * cap - and since output tokens are billed as generated, the headroom
+		 * costs nothing on the other five.
+		 */
+		maxTokens: options.maxTokens ?? 32000,
 		schemaType: options.schemaType ?? "node-output-schema",
 		attachFiles: "images" as const,
 		imageDetail: "high" as const,
@@ -122,13 +138,33 @@ const modelConnect = (modelId?: number | null, modelVariantId?: number | null) =
 	...(modelVariantId ? { modelVariant: { connect: { id: modelVariantId } } } : {}),
 });
 
+/**
+ * The schema ENTRY and EXIT carry when they have none of their own.
+ *
+ * NOT cosmetic, and `{}` will not do. Execution reads the PipelineVersion
+ * snapshot through `stepsSnapshotParser`, which runs
+ * `Value.Check(StepCleared, step)` and **silently drops** every step that fails
+ * - and `StepCleared` types `outputSchema` as `OutputSchema`, which `null` and
+ * `{}` both fail (every branch of that union requires `type`). ENTRY and EXIT
+ * are created by the backend with no schema, so both vanish from the plan, the
+ * LLM step is left depending on a step that is no longer there, and Kahn's
+ * algorithm reports the shortfall as `Circular dependency detected in pipeline`
+ * - on a graph that is a straight line. Cost: one failed sweep and an hour, for
+ * a message that names neither the real step nor the real problem.
+ *
+ * `{type: "object"}` passes the check and validates nothing: `properties` is
+ * optional and `additionalProperties` is not false, so ENTRY's
+ * `{inputData, files, metadata, exampleId}` envelope goes through untouched.
+ */
+const PASSTHROUGH_SCHEMA = { type: "object" } as const;
+
 /** Re-send an existing step unchanged, preserving its dependency edges. */
 const asExistingStep = (step: StepRecord) => ({
 	id: step.id,
 	name: step.name ?? undefined,
 	handlerType: step.handlerType,
 	inputSchema: step.inputSchema ?? {},
-	outputSchema: step.outputSchema ?? {},
+	outputSchema: step.outputSchema ?? PASSTHROUGH_SCHEMA,
 	handlerConfig: step.handlerConfig ?? {},
 	layout: step.layout ?? undefined,
 	...modelConnect(step.modelId, step.modelVariantId),

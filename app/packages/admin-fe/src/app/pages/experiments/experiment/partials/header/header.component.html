@@ -25,6 +25,20 @@
 		<nz-space>
 			<!-- <button *nzSpaceItem nz-button>Operation</button>
 			<button *nzSpaceItem nz-button>Operation</button> -->
+			<!-- This experiment is one point on its dataset's comparison; the
+			     chart is where it gets read against the alternatives. -->
+			@if (experiment()?.scenarioId; as scenarioId) {
+				<a
+					*nzSpaceItem
+					nz-button
+					[routerLink]="['/comparisons', scenarioId]"
+					nz-tooltip
+					nzTooltipTitle="Compare every model run against this dataset"
+				>
+					<nz-icon nzType="line-chart" />
+					Compare
+				</a>
+			}
 			@if (showRunButton()) {
 				<button
 					*nzSpaceItem

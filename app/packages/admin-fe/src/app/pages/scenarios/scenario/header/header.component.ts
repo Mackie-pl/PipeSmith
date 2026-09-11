@@ -2,6 +2,8 @@ import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NzBreadCrumbModule } from 'ng-zorro-antd/breadcrumb';
 import { NzPageHeaderModule } from 'ng-zorro-antd/page-header';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzSpaceModule } from 'ng-zorro-antd/space';
 import { Scenario } from '../../scenarios.service';
 
@@ -11,6 +13,8 @@ import { Scenario } from '../../scenarios.service';
 		NzPageHeaderModule,
 		NzBreadCrumbModule,
 		NzSpaceModule,
+		NzButtonModule,
+		NzIconModule,
 		RouterLink,
 	],
 	templateUrl: './header.component.html',

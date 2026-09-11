@@ -20,8 +20,11 @@ import {
 	listCandidates,
 	listExamples,
 	listPinned,
+	listRuns,
+	publishRunMetrics,
 	scoreRun,
 	setLabel,
+	unscoredFinishedRuns,
 	setScenarioSchema,
 	sweepModels,
 	uploadPosters,
@@ -116,8 +119,15 @@ const HELP = `poster-eval — model comparison for poster -> JSON extraction
   sweep     --models slug1,slug2 [--wait] [--timeout sec]
             Run the scenario once per model. Sequential by design.
 
-  score     <runId...> [--json]
-            Score finished runs and print the comparison table.
+  watch     [--interval sec]
+            Score and publish every finished run that nobody has scored, on a
+            loop. Leave it running and runs started from the admin UI's
+            Comparisons page appear on the chart by themselves.
+
+  score     <runId...> [--json] [--publish]
+            Score finished runs and print the comparison table. --publish writes
+            each score onto its Run, which is what the scenario's Compare tab
+            plots — the backend measures cost, not quality.
 
 Environment: PIPESMITH_URL (default ${DEFAULTS.scenarioName ? "https://localhost:3000" : ""}),
 POSTER_EVAL_SCENARIO, POSTER_EVAL_PIPELINE, POSTER_EVAL_DIR, POSTER_EVAL_REFERENCE_DATE.`;
@@ -265,6 +275,61 @@ async function main() {
 			return;
 		}
 
+		case "watch": {
+			/**
+			 * Keep the chart fed.
+			 *
+			 * The admin UI can start a run against any model, but the point only
+			 * appears once something scores it — and scoring means expanding
+			 * recurrence rules and comparing against labels this tool owns, which
+			 * the platform deliberately knows nothing about. Leave this running in
+			 * a terminal and every finished run gets scored within a tick.
+			 */
+			const scenario = await ensureScenario(client, DEFAULTS.scenarioName);
+			const interval = num(flags, "interval", 5) * 1000;
+			console.log(
+				`watching scenario #${scenario.id} (${scenario.name}) every ` +
+					`${interval / 1000}s — Ctrl-C to stop`,
+			);
+
+			/**
+			 * Runs already handled this session.
+			 *
+			 * Needed because a run with nothing parsed stays unscored by design —
+			 * without this it would come back on every tick forever, and the
+			 * watcher would spend its life re-scoring the same dead runs.
+			 */
+			const handled = new Set<number>();
+
+			for (;;) {
+				try {
+					const pending = unscoredFinishedRuns(
+						await listRuns(client, scenario.id),
+					).filter((run) => !handled.has(run.runId));
+					for (const run of pending) {
+						handled.add(run.runId);
+						const score = await scoreRun(client, run.runId, scenario.id);
+						const outcome = await publishRunMetrics(client, run.runId, score);
+						const label = run.modelName ?? `run #${run.runId}`;
+						console.log(
+							outcome === "published"
+								? `${new Date().toISOString().slice(11, 19)}  ${label}: ` +
+										`accuracy ${pct(score.accuracy)}, ${usd(score.costPerPosterUsd)}/example ` +
+										`(run #${run.runId})`
+								: `${new Date().toISOString().slice(11, 19)}  ${label}: ` +
+										`nothing parsed, left unscored (run #${run.runId})`,
+						);
+					}
+				} catch (error) {
+					// A watcher that dies on one bad poll is worse than a noisy one.
+					console.error(
+						`  poll failed: ${error instanceof Error ? error.message : String(error)}`,
+					);
+				}
+				await Bun.sleep(interval);
+			}
+		}
+
 		case "sweep": {
 			const slugs = str(flags, "models", "")
 				.split(",")
@@ -335,8 +400,21 @@ async function main() {
 			const scenario = await ensureScenario(client, DEFAULTS.scenarioName);
 			const scores: ModelScore[] = [];
 			for (const runId of positional) {
-				scores.push(await scoreRun(client, Number(runId), scenario.id));
+				const score = await scoreRun(client, Number(runId), scenario.id);
+				// Written back onto the run so the Compare tab can plot it: the
+				// backend bills the run but cannot judge it. A run where nothing
+				// parsed has its score cleared instead — see publishRunMetrics.
+				if (flags["publish"]) {
+					const outcome = await publishRunMetrics(client, score.runId, score);
+					console.log(
+						outcome === "published"
+							? `run ${score.runId}: metrics published`
+							: `run ${score.runId}: nothing parsed, score cleared (not measured)`,
+					);
+				}
+				scores.push(score);
 			}
+			if (flags["publish"]) console.log("");
 			if (flags["json"]) {
 				console.log(JSON.stringify(scores, null, 2));
 				return;
@@ -344,7 +422,20 @@ async function main() {
 			scores.sort((a, b) => (b.accuracy ?? b.completeness) - (a.accuracy ?? a.completeness));
 			console.log(
 				table(
-					["runId", "status", "ok", "complete", "accuracy", "evt err", "cost", "$/poster"],
+					[
+						"runId",
+						"status",
+						"ok",
+						"complete",
+						"accuracy",
+						"evt err",
+						// Events written vs events after `repeat` is expanded. Not a
+						// quality column: scoring compares the expanded form, so this
+						// only says how much output the model saved by compressing.
+						"emit/evt",
+						"cost",
+						"$/poster",
+					],
 					scores.map((s) => [
 						s.runId,
 						s.status,
@@ -352,6 +443,7 @@ async function main() {
 						pct(s.completeness),
 						pct(s.accuracy),
 						s.eventCountError === null ? "n/a" : s.eventCountError.toFixed(2),
+						`${s.emittedEvents}/${s.expandedEvents}`,
 						usd(s.costUsd),
 						usd(s.costPerPosterUsd),
 					]),

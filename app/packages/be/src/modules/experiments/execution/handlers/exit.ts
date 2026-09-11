@@ -189,6 +189,37 @@ export class ExitHandler extends BaseHandler {
 			};
 		}
 
+		/**
+		 * Null is a value, not a type error - and it must be handled before the
+		 * delegation below.
+		 *
+		 * `typeof null` is "object", so a model answering `null` where the ground
+		 * truth holds an object or an array sails past the check above and lands
+		 * in validateObject/validateArray, which do `Object.keys(actual)` and
+		 * `actual.length` and throw. The step then fails with a TypeError and
+		 * reports nothing at all about the comparison it existed to make - the
+		 * output is discarded, and a model that answered correctly everywhere
+		 * else scores as a total loss on that example.
+		 *
+		 * Any nullable schema produces this on the first optional field a model
+		 * leaves empty, which is to say constantly.
+		 */
+		if (actual === null || expected === null) {
+			if (actual !== expected) {
+				errors.push(
+					ValidationErrorFactory.createTypeMismatchError(
+						expected === null ? "null" : typeof expected,
+						actual === null ? "null" : typeof actual,
+						fieldPath,
+					),
+				);
+			}
+			return {
+				valid: errors.length === 0,
+				errors: errors.length > 0 ? errors : undefined,
+			};
+		}
+
 		// Delegate to type-specific validators
 		if (typeof expected === "string") {
 			const stringErrors = this.validateString(

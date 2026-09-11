@@ -10,9 +10,16 @@
  *
  * The four themed Saturdays are single events with `sub_slots`, not three
  * separate events - which is the distinction this poster exists to test.
+ *
+ * The grid is still generated day by day and only then run through
+ * `compressSeries`, which collapses a group into `repeat` ONLY when the rhythm
+ * reproduces its dates exactly. Writing the rhythms by hand would be faster and
+ * would eventually promise a date the poster does not print - the every-other-
+ * Wednesday sensory classes are the case in point, and they stay expanded.
  */
 
-import type { Extraction, ModelEvent } from "../src/schema";
+import { canonicalSortEvents, type Extraction, type ModelEvent } from "../src/schema";
+import { compressSeries } from "../src/series";
 
 const VENUE = "Plaża Miejska w Luboniu";
 const TOWN = "Luboń";
@@ -103,6 +110,8 @@ const base = (title: string, date: string): ModelEvent => ({
 	title,
 	date_start: date,
 	date_end: null,
+	// Every event is emitted one-off here; compressSeries is what sets a rhythm.
+	repeat: "",
 	time_start: null,
 	time_end: null,
 	venue: VENUE,
@@ -166,10 +175,16 @@ for (
 	for (const slot of slots) events.push(fromSlot(slot, date));
 }
 
-const extraction: Extraction = { events, followups: [] };
+// Compression pulls one-offs out of their date order; sorting here is the same
+// ordering `setLabel` applies on upload, so the file matches what is stored.
+const series = canonicalSortEvents(compressSeries(events));
+const extraction: Extraction = { events: series, followups: [] };
 
 await Bun.write(
 	new URL("./5.json", import.meta.url),
 	`${JSON.stringify(extraction, null, 2)}\n`,
 );
-console.log(`example 5: ${events.length} events -> 5.json`);
+console.log(
+	`example 5: ${events.length} occurrences -> ${series.length} events ` +
+		`(${series.filter((e) => e.repeat).length} with a rhythm) -> 5.json`,
+);

@@ -12,7 +12,8 @@
  *   bun eval/poster-eval/labels/build-labels.ts
  */
 
-import type { Extraction, ModelEvent } from "../src/schema";
+import { canonicalSortEvents, type Extraction, type ModelEvent } from "../src/schema";
+import { compressSeries } from "../src/series";
 
 type Age = { min: number | null; max: number | null; label: string | null };
 
@@ -61,6 +62,10 @@ const event = (input: EventInput): ModelEvent => ({
 	title: input.title,
 	date_start: input.date_start,
 	date_end: input.date_end ?? null,
+	// Always one-off here: rhythms are derived by compressSeries from the dates
+	// that were actually transcribed, never asserted by hand. A hand-written
+	// "wt" is a claim about dates nobody re-checked.
+	repeat: "",
 	time_start: input.time_start ?? null,
 	time_end: input.time_end ?? null,
 	venue: input.venue ?? "",
@@ -254,11 +259,24 @@ const fromRow = (month: number, day: number, row: EventRow): ModelEvent => {
 	});
 };
 
+/**
+ * Transcribed cell by cell, then compressed - never the other way round.
+ *
+ * One group here turns out to be an exact rhythm - the Tuesday "Moliki" runs
+ * 7 July - 25 August without a gap - while "Twórcze spotkania" lands on a
+ * Thursday once and Wednesdays after, and "Hiszpania pod palmami" has only two
+ * dates. Both stay written out. That verdict comes from the dates, which is the
+ * only place it can honestly come from.
+ */
 const latoZBiblioteka: Extraction = {
-	events: [
-		...JULY.map(([day, row]) => fromRow(7, day, row)),
-		...AUGUST.map(([day, row]) => fromRow(8, day, row)),
-	],
+	// Sorted after compression, which pulls the collapsed row out of date order —
+	// the same ordering `setLabel` applies on upload.
+	events: canonicalSortEvents(
+		compressSeries([
+			...JULY.map(([day, row]) => fromRow(7, day, row)),
+			...AUGUST.map(([day, row]) => fromRow(8, day, row)),
+		]),
+	),
 	followups: [],
 };
 
@@ -272,5 +290,9 @@ const OUTPUT: Record<number, Extraction> = {
 for (const [exampleId, extraction] of Object.entries(OUTPUT)) {
 	const path = new URL(`./${exampleId}.json`, import.meta.url);
 	await Bun.write(path, `${JSON.stringify(extraction, null, 2)}\n`);
-	console.log(`example ${exampleId}: ${extraction.events?.length} events -> ${exampleId}.json`);
+	const series = extraction.events?.filter((e) => e.repeat).length ?? 0;
+	console.log(
+		`example ${exampleId}: ${extraction.events?.length} events ` +
+			`(${series} with a rhythm) -> ${exampleId}.json`,
+	);
 }

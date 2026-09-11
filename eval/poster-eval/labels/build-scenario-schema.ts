@@ -20,15 +20,27 @@
  *   bun eval/poster-eval/labels/build-scenario-schema.ts
  */
 
+import { SERIES_INSTRUCTION, SORT_INSTRUCTION } from "../src/schema";
+
 const here = (name: string) => new URL(`./${name}`, import.meta.url);
 
 const eventSchema = await Bun.file(here("scenario-output-schema.json")).json();
 
-/** Mirrors upstream's FollowupSchema; `reason` is a closed set in practice, but
- *  kept as a described string to match how the event fields are written. */
+/**
+ * Mirrors upstream's FollowupSchema; `reason` is a closed set in practice, but
+ * kept as a described string to match how the event fields are written.
+ *
+ * `additionalProperties: false` is mandatory on EVERY object, here and on the
+ * envelope below — OpenAI's strict mode rejects the whole request otherwise:
+ * "In context=('properties','followups','items'), 'additionalProperties' is
+ * required to be supplied and to be false". Providers disagree about this:
+ * Gemini and Qwen accepted the same schema without complaint, so leaving it off
+ * silently excludes one vendor from the comparison rather than failing loudly.
+ */
 const followupSchema = {
 	type: "object",
 	required: ["url", "reason"],
+	additionalProperties: false,
 	properties: {
 		url: { type: "string" },
 		reason: {
@@ -41,13 +53,17 @@ const followupSchema = {
 const wrapped = {
 	type: "object",
 	required: ["events", "followups"],
+	additionalProperties: false,
 	properties: {
 		events: {
 			type: "array",
 			items: eventSchema,
+			// Same two instructions as the system prompt, from the same constants:
+			// the schema description reaches the model even when a provider drops
+			// the system message, and drift between the two is invisible.
 			description:
 				"Jeden plakat może zawierać wiele wydarzeń (np. kalendarz imprez) — wypisz każde osobno. " +
-				"Posortuj rosnąco wg date_start, potem time_start, potem title.",
+				`${SERIES_INSTRUCTION} ${SORT_INSTRUCTION}`,
 		},
 		followups: {
 			type: "array",

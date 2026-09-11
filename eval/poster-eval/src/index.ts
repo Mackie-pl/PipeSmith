@@ -30,10 +30,22 @@ export {
 	canonicalize,
 	canonicalSortEvents,
 	SORT_INSTRUCTION,
+	SERIES_INSTRUCTION,
 	UNSCORABLE_FIELDS,
 	type Extraction,
 	type ModelEvent,
 } from "./schema";
+
+export {
+	expandRepeat,
+	compressSeries,
+	parseRepeat,
+	formatRepeat,
+	occurrences,
+	MAX_OCCURRENCES,
+	MIN_SERIES,
+	type Repeat,
+} from "./series";
 
 export {
 	fetchCatalog,
@@ -90,9 +102,15 @@ export {
 export {
 	scoreRun,
 	fetchRunDetails,
+	publishRunMetrics,
+	toPublishableMetrics,
+	listRuns,
+	unscoredFinishedRuns,
 	nanosToUsd,
+	type RunSummary,
 	type ModelScore,
 	type ExampleScore,
+	type PublishableMetrics,
 	type RunDetails,
 } from "./score";
 

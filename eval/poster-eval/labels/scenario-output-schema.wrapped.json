@@ -4,6 +4,7 @@
     "events",
     "followups"
   ],
+  "additionalProperties": false,
   "properties": {
     "events": {
       "type": "array",
@@ -22,6 +23,10 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          },
+          "repeat": {
+            "type": "string",
+            "description": "rytm powtórzeń w zakresie date_start–date_end: \"codziennie\" albo dni tygodnia po przecinku (pn,wt,sr,cz,pt,sb,nd); gdy ustawisz, date_end jest obowiązkowe; \"\" gdy wydarzenie jednorazowe"
           },
           "time_start": {
             "type": "string",
@@ -175,6 +180,7 @@
           "title",
           "date_start",
           "date_end",
+          "repeat",
           "time_start",
           "time_end",
           "venue",
@@ -192,7 +198,7 @@
         ],
         "additionalProperties": false
       },
-      "description": "Jeden plakat może zawierać wiele wydarzeń (np. kalendarz imprez) — wypisz każde osobno. Posortuj rosnąco wg date_start, potem time_start, potem title."
+      "description": "Jeden plakat może zawierać wiele wydarzeń (np. kalendarz imprez) — wypisz każde osobno. Wyjątek: zajęcia powtarzające się w stałym rytmie (co tydzień w te same dni albo codziennie) zapisz JAKO JEDNO wydarzenie: date_start = pierwszy termin, date_end = ostatni termin, repeat = rytm (\"codziennie\" albo dni tygodnia po przecinku, np. \"pn,sr,pt\"). Rytm musi dawać DOKŁADNIE wydrukowane terminy — jeśli któryś tydzień wypada inaczej (np. co drugi tydzień), wypisz te terminy osobno, każdy z repeat: \"\". Wydarzenie trwające bez przerwy kilka dni (np. festiwal 1–3.08, dwudniowy piknik) to NIE rytm: podaj date_start i date_end, a repeat zostaw \"\". Zwróć `events` posortowane rosnąco wg date_start, potem time_start, potem title."
     },
     "followups": {
       "type": "array",
@@ -202,6 +208,7 @@
           "url",
           "reason"
         ],
+        "additionalProperties": false,
         "properties": {
           "url": {
             "type": "string"

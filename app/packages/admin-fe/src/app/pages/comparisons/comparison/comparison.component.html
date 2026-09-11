@@ -1,0 +1,26 @@
+<nz-page-header>
+	<nz-breadcrumb nz-page-header-breadcrumb>
+		<nz-breadcrumb-item>
+			<a [routerLink]="['/comparisons']">Comparisons</a>
+		</nz-breadcrumb-item>
+		<nz-breadcrumb-item>{{ name() }}</nz-breadcrumb-item>
+	</nz-breadcrumb>
+
+	<nz-page-header-title>{{ name() }}</nz-page-header-title>
+	<nz-page-header-subtitle>models compared on this dataset</nz-page-header-subtitle>
+
+	<nz-page-header-extra>
+		<nz-space>
+			<a
+				*nzSpaceItem
+				nz-button
+				[routerLink]="['/scenarios', scenarioId()]"
+				[queryParams]="{ tab: 'examples' }"
+			>
+				Open scenario
+			</a>
+		</nz-space>
+	</nz-page-header-extra>
+</nz-page-header>
+
+<app-compare [scenarioId]="numericId()"></app-compare>

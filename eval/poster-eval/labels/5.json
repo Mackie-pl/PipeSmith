@@ -4,6 +4,7 @@
       "title": "Otwarcie sezonu na Plaży Miejskiej w Luboniu",
       "date_start": "2026-06-27",
       "date_end": null,
+      "repeat": "",
       "time_start": null,
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -30,6 +31,7 @@
       "title": "Otwarcie sezonu na Plaży Miejskiej w Luboniu",
       "date_start": "2026-06-28",
       "date_end": null,
+      "repeat": "",
       "time_start": null,
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -55,32 +57,8 @@
     {
       "title": "Animacje dla dzieci",
       "date_start": "2026-06-29",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-06-30",
-      "date_end": null,
+      "date_end": "2026-07-31",
+      "repeat": "pn,wt,sr,cz,pt,nd",
       "time_start": "18:00",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -105,7 +83,8 @@
     {
       "title": "Tabata",
       "date_start": "2026-06-30",
-      "date_end": null,
+      "date_end": "2026-07-28",
+      "repeat": "wt",
       "time_start": "19:00",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -131,6 +110,7 @@
       "title": "Zajęcia sensoryczne dla dzieci w wieku 1-4",
       "date_start": "2026-07-01",
       "date_end": null,
+      "repeat": "",
       "time_start": "16:30",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -157,34 +137,10 @@
       "is_noise": false
     },
     {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-01",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
       "title": "Tańce dla dzieci",
       "date_start": "2026-07-01",
-      "date_end": null,
+      "date_end": "2026-07-29",
+      "repeat": "sr",
       "time_start": "18:30",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -207,34 +163,10 @@
       "is_noise": false
     },
     {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-02",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
       "title": "Salsa & Bachata",
       "date_start": "2026-07-02",
-      "date_end": null,
+      "date_end": "2026-07-30",
+      "repeat": "cz",
       "time_start": "18:30",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -259,7 +191,8 @@
     {
       "title": "Joga dla dzieci",
       "date_start": "2026-07-03",
-      "date_end": null,
+      "date_end": "2026-07-31",
+      "repeat": "pt",
       "time_start": "17:00",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -283,34 +216,10 @@
       "is_noise": false
     },
     {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-03",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
       "title": "Taniec użytkowy",
       "date_start": "2026-07-03",
-      "date_end": null,
+      "date_end": "2026-07-31",
+      "repeat": "pt",
       "time_start": "19:00",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -336,6 +245,7 @@
       "title": "Cio przygodo! – wydarzenie w stylu włoskim",
       "date_start": "2026-07-04",
       "date_end": null,
+      "repeat": "",
       "time_start": "09:00",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -378,7 +288,8 @@
     {
       "title": "Animacje dla dzieci",
       "date_start": "2026-07-05",
-      "date_end": null,
+      "date_end": "2026-07-26",
+      "repeat": "nd",
       "time_start": "12:00",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -403,7 +314,8 @@
     {
       "title": "Zajęcia kreatywne dla dzieci",
       "date_start": "2026-07-05",
-      "date_end": null,
+      "date_end": "2026-07-26",
+      "repeat": "nd",
       "time_start": "15:30",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -418,282 +330,6 @@
       "tags": [
         "dzieci:kreatywne",
         "warsztaty:kreatywne"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-05",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-06",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-07",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Tabata",
-      "date_start": "2026-07-07",
-      "date_end": null,
-      "time_start": "19:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "sport:tabata"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-08",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Tańce dla dzieci",
-      "date_start": "2026-07-08",
-      "date_end": null,
-      "time_start": "18:30",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:taniec"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-09",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Salsa & Bachata",
-      "date_start": "2026-07-09",
-      "date_end": null,
-      "time_start": "18:30",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "muzyka:taniec"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Joga dla dzieci",
-      "date_start": "2026-07-10",
-      "date_end": null,
-      "time_start": "17:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:joga",
-        "sport:joga"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-10",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Taniec użytkowy",
-      "date_start": "2026-07-10",
-      "date_end": null,
-      "time_start": "19:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "muzyka:taniec"
       ],
       "registration": "",
       "sub_slots": null,
@@ -706,6 +342,7 @@
       "title": "Bonjour, przygodo! – wydarzenie w stylu francuskim",
       "date_start": "2026-07-11",
       "date_end": null,
+      "repeat": "",
       "time_start": "09:00",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -746,160 +383,10 @@
       "is_noise": false
     },
     {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-12",
-      "date_end": null,
-      "time_start": "12:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Zajęcia kreatywne dla dzieci",
-      "date_start": "2026-07-12",
-      "date_end": null,
-      "time_start": "15:30",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:kreatywne",
-        "warsztaty:kreatywne"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-12",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-13",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-14",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Tabata",
-      "date_start": "2026-07-14",
-      "date_end": null,
-      "time_start": "19:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "sport:tabata"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
       "title": "Zajęcia sensoryczne dla dzieci w wieku 1-4",
       "date_start": "2026-07-15",
       "date_end": null,
+      "repeat": "",
       "time_start": "16:30",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -926,59 +413,10 @@
       "is_noise": false
     },
     {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-15",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Tańce dla dzieci",
-      "date_start": "2026-07-15",
-      "date_end": null,
-      "time_start": "18:30",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:taniec"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
       "title": "Kino na leżaku",
       "date_start": "2026-07-16",
       "date_end": null,
+      "repeat": "",
       "time_start": "21:45",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -1002,135 +440,10 @@
       "is_noise": false
     },
     {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-16",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Salsa & Bachata",
-      "date_start": "2026-07-16",
-      "date_end": null,
-      "time_start": "18:30",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "muzyka:taniec"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Joga dla dzieci",
-      "date_start": "2026-07-17",
-      "date_end": null,
-      "time_start": "17:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:joga",
-        "sport:joga"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-17",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Taniec użytkowy",
-      "date_start": "2026-07-17",
-      "date_end": null,
-      "time_start": "19:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "muzyka:taniec"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
       "title": "Słoneczna Hiszpania – wydarzenie w stylu hiszpańskim",
       "date_start": "2026-07-18",
       "date_end": null,
+      "repeat": "",
       "time_start": "09:00",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -1165,333 +478,6 @@
           "age": null
         }
       ],
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-19",
-      "date_end": null,
-      "time_start": "12:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Zajęcia kreatywne dla dzieci",
-      "date_start": "2026-07-19",
-      "date_end": null,
-      "time_start": "15:30",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:kreatywne",
-        "warsztaty:kreatywne"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-19",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-20",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-21",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Tabata",
-      "date_start": "2026-07-21",
-      "date_end": null,
-      "time_start": "19:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "sport:tabata"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-22",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Tańce dla dzieci",
-      "date_start": "2026-07-22",
-      "date_end": null,
-      "time_start": "18:30",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:taniec"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-23",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Salsa & Bachata",
-      "date_start": "2026-07-23",
-      "date_end": null,
-      "time_start": "18:30",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "muzyka:taniec"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Joga dla dzieci",
-      "date_start": "2026-07-24",
-      "date_end": null,
-      "time_start": "17:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:joga",
-        "sport:joga"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-24",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Taniec użytkowy",
-      "date_start": "2026-07-24",
-      "date_end": null,
-      "time_start": "19:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "muzyka:taniec"
-      ],
-      "registration": "",
-      "sub_slots": null,
       "conditional": "",
       "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
       "source_url": "",
@@ -1501,6 +487,7 @@
       "title": "Kolorowa fiesta – wydarzenie w stylu latynoamerykańskim",
       "date_start": "2026-07-25",
       "date_end": null,
+      "repeat": "",
       "time_start": "09:00",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -1541,160 +528,10 @@
       "is_noise": false
     },
     {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-26",
-      "date_end": null,
-      "time_start": "12:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Zajęcia kreatywne dla dzieci",
-      "date_start": "2026-07-26",
-      "date_end": null,
-      "time_start": "15:30",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:kreatywne",
-        "warsztaty:kreatywne"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-26",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-27",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-28",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Tabata",
-      "date_start": "2026-07-28",
-      "date_end": null,
-      "time_start": "19:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "sport:tabata"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
       "title": "Zajęcia sensoryczne dla dzieci w wieku 1-4",
       "date_start": "2026-07-29",
       "date_end": null,
+      "repeat": "",
       "time_start": "16:30",
       "time_end": null,
       "venue": "Plaża Miejska w Luboniu",
@@ -1712,182 +549,6 @@
       "family_friendly": "true",
       "tags": [
         "dzieci:sensoryczne"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-29",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Tańce dla dzieci",
-      "date_start": "2026-07-29",
-      "date_end": null,
-      "time_start": "18:30",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:taniec"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-30",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Salsa & Bachata",
-      "date_start": "2026-07-30",
-      "date_end": null,
-      "time_start": "18:30",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "muzyka:taniec"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Joga dla dzieci",
-      "date_start": "2026-07-31",
-      "date_end": null,
-      "time_start": "17:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:joga",
-        "sport:joga"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Animacje dla dzieci",
-      "date_start": "2026-07-31",
-      "date_end": null,
-      "time_start": "18:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "true",
-      "tags": [
-        "dzieci:animacje"
-      ],
-      "registration": "",
-      "sub_slots": null,
-      "conditional": "",
-      "container": "Kalendarz wydarzeń na Plaży Miejskiej w Luboniu w czerwcu i lipcu 2026",
-      "source_url": "",
-      "is_noise": false
-    },
-    {
-      "title": "Taniec użytkowy",
-      "date_start": "2026-07-31",
-      "date_end": null,
-      "time_start": "19:00",
-      "time_end": null,
-      "venue": "Plaża Miejska w Luboniu",
-      "town": "Luboń",
-      "price": {
-        "free": null,
-        "amount_pln": null,
-        "note": null
-      },
-      "age": null,
-      "family_friendly": "maybe",
-      "tags": [
-        "muzyka:taniec"
       ],
       "registration": "",
       "sub_slots": null,

@@ -31,6 +31,15 @@
 	<!--extra-->
 	<nz-page-header-extra>
 		<nz-space>
+			<!-- Comparing models on this dataset lives at /comparisons — it is a
+			     question about the dataset across experiments, not a property of
+			     the scenario record, and it needs a URL you can send someone. -->
+			@if (scenario()?.id; as scenarioId) {
+				<a *nzSpaceItem nz-button [routerLink]="['/comparisons', scenarioId]">
+					<nz-icon nzType="line-chart" />
+					Compare models
+				</a>
+			}
 			<!-- <button *nzSpaceItem nz-button>Operation</button>
 			<button *nzSpaceItem nz-button>Operation</button>
 			<button *nzSpaceItem nz-button nzType="primary">Primary</button> -->
