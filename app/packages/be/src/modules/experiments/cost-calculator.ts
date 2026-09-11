@@ -11,7 +11,7 @@ export async function getRunCostEstimateForBatch(
 	pipelineVersionId: number,
 	scenarioId: number,
 	experimentId?: number,
-): Promise<{ min: number; max: number }> {
+) {
 	const pipelineVersionWithSteps = await prisma.pipelineVersion.findUnique({
 		where: {
 			id: pipelineVersionId,
@@ -40,6 +40,9 @@ export async function getRunCostEstimateForBatch(
 		return {
 			min: 0,
 			max: 0,
+			unit: 'nanoUSD' as const,
+			currency: 'USD' as const,
+			nanoPerUsd: 1_000_000_000,
 		};
 	}
 
@@ -127,6 +130,9 @@ export async function getRunCostEstimateForBatch(
 	return {
 		min: Number(minPerStep * BigInt(scenarioExamplesCount)),
 		max: Number(maxPerStep * BigInt(scenarioExamplesCount)),
+		unit: 'nanoUSD' as const,
+		currency: 'USD' as const,
+		nanoPerUsd: 1_000_000_000,
 	};
 }
 

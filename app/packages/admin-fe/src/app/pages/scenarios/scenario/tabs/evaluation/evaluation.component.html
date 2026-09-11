@@ -1,0 +1,118 @@
+<div class="evaluation">
+  <header>
+    <div><h2>Define what good looks like</h2><p>Use the same criteria for every pipeline in this scenario. Each save creates a revision.</p></div>
+    <a nz-button [routerLink]="['/comparisons', scenarioId()]">Compare runs</a>
+  </header>
+  @if (error()) { <nz-alert nzType="error" [nzMessage]="error()" nzShowIcon /> }
+  @if (notice()) { <nz-alert nzType="success" [nzMessage]="notice()" nzShowIcon /> }
+  @if (config.isLoading()) { <nz-spin nzSimple /> }
+  @if (config.error()) { <nz-alert nzType="error" nzMessage="Could not load evaluation settings" /><button nz-button (click)="config.reload()">Retry</button> }
+  @if (config.hasValue()) {
+    <section aria-label="Evaluation definition">
+      <div class="toolbar"><h3>Evaluation · {{ config.value().revisionId === 0 ? 'Exact-match default' : 'revision #' + config.value().revisionId }}</h3><label><input type="checkbox" [ngModel]="jsonMode()" (ngModelChange)="setJsonMode($event)" /> Edit as JSON</label></div>
+      <fieldset [disabled]="busy()">
+        @if (jsonMode()) {
+          <label>Evaluation definition<textarea nz-input class="code" rows="20" [ngModel]="jsonText()" (ngModelChange)="jsonText.set($event)"></textarea></label>
+        } @else {
+          <div class="fields">
+            <label>Name<input nz-input [(ngModel)]="draft().name" (ngModelChange)="touch()" maxlength="200" /></label>
+            <label>Overall pass threshold (0–1; blank for score only)<input nz-input type="number" min="0" max="1" step="0.05" [(ngModel)]="draft().passThreshold" (ngModelChange)="touch()" /></label>
+          </div>
+          @for (c of draft().criteria; track c.id; let index = $index) {
+            <article class="criterion">
+              <div class="toolbar"><h4>{{ index + 1 }}. {{ c.name || 'New criterion' }}</h4><button nz-button nzDanger [disabled]="draft().criteria.length === 1" (click)="removeCriterion(index)">Remove</button></div>
+              <div class="fields">
+                <label>Criterion name<input nz-input [(ngModel)]="c.name" (ngModelChange)="touch()" /></label>
+                <label>Grader<select [(ngModel)]="c.grader" (ngModelChange)="changeGrader(c)"><option value="exact">Exact match</option><option value="normalized">Normalized text</option><option value="numeric">Numeric tolerance</option><option value="unordered">Unordered array</option><option value="llm">LLM rubric judge</option><option value="human">Human rubric review</option></select></label>
+                <label>Field path (blank = whole answer)<input nz-input [(ngModel)]="c.path" (ngModelChange)="touch()" placeholder="/verdict" /><small>JSON Pointer, for example /items/0/name.</small></label>
+                <label>Weight<input nz-input type="number" min="0.01" max="1000" step="0.1" [(ngModel)]="c.weight" (ngModelChange)="touch()" /></label>
+              </div>
+              <label>Grading instructions<textarea nz-input rows="2" [(ngModel)]="c.description" (ngModelChange)="touch()" placeholder="Explain what this criterion measures."></textarea></label>
+              <div class="fields compact">
+                <label><input type="checkbox" [(ngModel)]="c.required" (ngModelChange)="touch()" /> Required to pass</label>
+                <label>Criterion pass threshold (0–1)<input nz-input type="number" min="0" max="1" step="0.05" [(ngModel)]="c.passThreshold" (ngModelChange)="touch()" /></label>
+                @if (c.grader === 'numeric') { <label>Absolute tolerance<input nz-input type="number" min="0" step="0.01" [(ngModel)]="c.tolerance" (ngModelChange)="touch()" /></label> }
+              </div>
+              @if (c.grader === 'normalized') { <p class="hint">Ignores case, leading/trailing whitespace, and repeated whitespace.</p> }
+              @if (c.grader === 'unordered') { <p class="hint">Compares array items exactly, ignoring their order. Duplicates still count.</p> }
+              @if (c.grader === 'llm' || c.grader === 'human') {
+                <label><input type="checkbox" [(ngModel)]="c.requiresReference" (ngModelChange)="touch()" /> Requires a reference answer</label>
+                <h5>Score levels</h5><p class="hint">Start at 0. The highest level is full credit. The grader selects one of these levels.</p>
+                @for (level of c.levels; track $index; let levelIndex = $index) {
+                  <div class="level"><label>Score<input nz-input type="number" min="0" max="100" [(ngModel)]="level.score" (ngModelChange)="touch()" /></label><label>Meaning<input nz-input [(ngModel)]="level.description" (ngModelChange)="touch()" /></label><button nz-button [disabled]="c.levels.length <= 2" (click)="removeLevel(c, levelIndex)">Remove level</button></div>
+                }
+                <button nz-button [disabled]="c.levels.length >= 20" (click)="addLevel(c)">Add score level</button>
+              }
+            </article>
+          }
+          <div class="actions"><button nz-button [disabled]="draft().criteria.length >= 30" (click)="addCriterion()">Add rule</button><button nz-button [disabled]="draft().criteria.length >= 30" (click)="addCriterion(true)">Add rubric criterion</button></div>
+          @if (hasLlm()) {
+            <div class="judge"><h4>LLM judge</h4><app-model-selector [model]="judgeSelection()" (modelChange)="setJudge($event)" [disabled]="busy()" placeholder="Select a judge model" />
+              @if (draft().judge; as judge) { <div class="fields"><label>Temperature<input nz-input type="number" min="0" max="2" step="0.1" [(ngModel)]="judge.temperature" (ngModelChange)="touch()" /></label><label>Maximum output tokens<input nz-input type="number" min="100" max="16000" [(ngModel)]="judge.maxTokens" (ngModelChange)="touch()" /></label></div> }
+              <p>Previewing or evaluating invokes this model and may incur charges. The judge receives text and JSON; image/PDF attachments are not included.</p>
+            </div>
+          }
+        }
+      </fieldset>
+      <p class="hint">Weighted scores use a 0–1 scale. All criteria must be scored for an overall score. Required criteria must also pass. Missing references and grading errors remain unscored.</p>
+      <button nz-button nzType="primary" [nzLoading]="busy()" [disabled]="!dirty()" (click)="save()">Save evaluation revision</button>
+      <button nz-button [disabled]="busy()" (click)="config.reload(); jsonMode.set(false)">Reload saved revision</button>
+    </section>
+    <section aria-label="Preview grading">
+      <h3>Try one answer</h3><p>Preview your current draft before saving it. Enter JSON values, including quotes around text. LLM graders invoke the configured judge and may incur charges.</p>
+      <div class="fields"><label>Input<textarea nz-input class="code" rows="3" [(ngModel)]="previewInput"></textarea></label><label>Candidate output<textarea nz-input class="code" rows="3" [(ngModel)]="previewOutput"></textarea></label></div>
+      <label><input type="checkbox" [(ngModel)]="previewHasReference" /> Reference answer available</label>
+      @if (previewHasReference) { <label>Reference answer<textarea nz-input class="code" rows="3" [(ngModel)]="previewReference"></textarea></label> }
+      <button nz-button [nzLoading]="busy()" (click)="preview()">Preview grading</button>
+      @if (previewResult(); as result) {
+        <p><strong>{{ formatScore(result.score) }}</strong> · {{ result.passed === null ? 'No verdict' : result.passed ? 'Pass' : 'Fail' }}</p>
+        @for (c of result.criteria; track c.criterionId) { <p><strong>{{ c.criterionId }}: {{ c.score ?? c.status }}</strong> · {{ c.explanation }} @if (c.costNano) { · Judge cost {{ usd(c.costNano) }} }</p> }
+      }
+    </section>
+    <section aria-label="Run evaluations">
+      <div class="toolbar"><h3>Evaluate saved runs</h3><button nz-button (click)="runs.reload(); history.reload()">Refresh</button></div>
+      <p>Grade saved outputs without rerunning the pipeline. New evaluations preserve earlier scores.</p>
+      @if (runs.error()) { <nz-alert nzType="error" nzMessage="Could not load runs" /> }
+      <div class="actions"><label>Run<select [ngModel]="selectedRunId()" (ngModelChange)="selectedRunId.set($event)"><option [ngValue]="undefined">Select a finished run</option>@for (run of finishedRuns(); track run.id) { <option [ngValue]="run.id">#{{ run.id }} · {{ run.modelName ?? run.experimentName }} · {{ run.status }}</option> }</select></label><button nz-button nzType="primary" [disabled]="!selectedRunId() || dirty()" [nzLoading]="busy()" (click)="evaluate()">Evaluate with saved revision</button></div>
+      @if (dirty()) { <p class="hint">Save your changes before evaluating a run.</p> }
+      @if (!runs.isLoading() && !finishedRuns().length) { <p>No finished runs yet. Run an experiment to evaluate its outputs.</p> }
+      @if (history.isLoading()) { <nz-spin nzSimple /> }
+      @if (history.error()) { <nz-alert nzType="error" nzMessage="Could not load evaluation history" /> }
+      @if (history.value(); as data) {
+        <div class="table-wrap"><table><thead><tr><th>Evaluation</th><th>Revision</th><th>Status</th><th>Score</th><th>Coverage</th><th>Judge cost</th><th>Created</th></tr></thead><tbody>
+          @for (entry of data.evaluations; track entry.id) {
+            <tr><td><button nz-button nzType="link" (click)="openEvaluation(entry.id)">#{{ entry.id }}</button></td><td>{{ entry.revisionId ?? 0 }}</td><td>{{ entry.status }}</td><td>{{ formatScore($any(entry.summary).score) }}</td><td>{{ $any(entry.summary).scoredExamples }}/{{ $any(entry.summary).totalExamples }}</td><td>{{ usd(entry.costNano) }}</td><td>{{ entry.createdAt | date:'short' }}</td></tr>
+          } @empty { <tr><td colspan="7">No evaluations for this run yet.</td></tr> }
+        </tbody></table></div>
+      }
+      @if (details.isLoading()) { <nz-spin nzSimple /> }
+      @if (details.error()) { <nz-alert nzType="error" nzMessage="Could not load evaluation results" /><button nz-button (click)="details.reload()">Retry</button> }
+      @if (details.value(); as detail) {
+        <article class="result">
+          <div class="toolbar"><h3>Evaluation #{{ detail.id }} · {{ detail.status }}</h3><button nz-button [disabled]="detail.status === 'RUNNING' || detail.status === 'FAILED' || detail.summary.score === null || busy()" (click)="publish()">Publish to comparison</button></div>
+          <p>{{ detail.processedExamples }}/{{ detail.totalExamples }} processed · <strong>{{ formatScore(detail.summary.score) }}</strong> · {{ detail.summary.scoredExamples }}/{{ detail.totalExamples }} fully scored · Judge cost {{ usd(detail.costNano) }}</p>
+          <p class="hint">Publishing replaces this run’s chart metrics. Evaluation history is preserved.</p>
+          @if (detail.error) { <nz-alert nzType="error" [nzMessage]="detail.error" /> }
+          @if (detail.referenceSource === 'current_examples_legacy_run') { <nz-alert nzType="warning" nzMessage="This older run has no dataset snapshot. This evaluation captured the current reference answers." /> }
+          <details><summary>Saved rubric and grader configuration · revision {{ detail.revisionId ?? 0 }}</summary><pre>{{ detail.definition | json }}</pre>@if (detail.judgeSnapshot) { <pre>{{ detail.judgeSnapshot | json }}</pre> }</details>
+          @for (row of detail.results; track row.exampleId) {
+            <article class="example"><h4>Example #{{ row.exampleId }} · {{ formatScore(row.score) }} · {{ row.passed === null ? 'No verdict' : row.passed ? 'Pass' : 'Fail' }}</h4>
+              <details><summary>Input, output and reference used for grading</summary><pre>{{ sample(row.exampleId) | json }}</pre></details>
+              @for (criterion of detail.definition.criteria; track criterion.id) {
+                @for (grade of row.criteria; track grade.criterionId) {
+                  @if (grade.criterionId === criterion.id) { <div class="grade"><strong>{{ criterion.name }} · {{ grade.score ?? grade.status }} · {{ formatScore(grade.normalizedScore) }}</strong><p>{{ grade.explanation }}</p><small>{{ grade.grader }}</small></div> }
+                }
+                @if (criterion.grader === 'human' && detail.status !== 'RUNNING' && detail.status !== 'FAILED' && canReview(row.exampleId, criterion)) {
+                  @let grade = humanGrades[row.exampleId + ':' + criterion.id];
+                  @if (grade) { <div class="fields"><label>{{ criterion.name }} — score<select [(ngModel)]="grade.score"><option [ngValue]="null">Not graded</option>@for (level of criterion.levels; track level.score) { <option [ngValue]="level.score">{{ level.score }} — {{ level.description }}</option> }</select></label><label>Explanation<textarea nz-input [(ngModel)]="grade.explanation" rows="2"></textarea></label></div> }
+                }
+              }
+            </article>
+          }
+          <div class="actions"><button nz-button [disabled]="page() === 1" (click)="page.set(page() - 1)">Previous</button><span>Page {{ page() }}</span><button nz-button [disabled]="!detail.nextPage" (click)="page.set(page() + 1)">Next</button></div>
+          @if (hasHumanReview() && detail.status !== 'RUNNING' && detail.status !== 'FAILED') { <div class="actions"><label>Reviewer name<input nz-input [(ngModel)]="reviewer" placeholder="Your name" /></label><button nz-button [nzLoading]="busy()" (click)="submitReview()">Save human scores on this page</button></div> }
+        </article>
+      }
+    </section>
+  }
+</div>

@@ -2,8 +2,7 @@ import { InputOutputType } from "../../../generated/prisma_client";
 import path from "path";
 import { ExampleInputCreate } from "@prismabox/Example";
 import * as ExamplesModel from "./model";
-import Papa from "papaparse";
-import { notEmpty } from "@be/helpers";
+import { parseExampleImport, detectImportFormat } from "../../types/example-import";
 import { prisma } from "../../db/db";
 import { exampleInputCharsCount } from "@db/helpers/example-chars-count";
 import { Prisma } from "../../../generated/prisma_client";
@@ -11,6 +10,13 @@ import { clearAndValidateEnumValues, getOnlyEnumValues } from "./helpers/enum";
 import { asOutputSchema } from "@be/types/output-schema-sanitize";
 import { fileStorageService } from "../files/service";
 import { MyError } from "../../error-handling";
+import { validateExpectedOutput } from './validate-expected';
+
+async function validateGroundTruth(scenarioId: number, value: unknown) {
+	const scenario = await prisma.scenario.findUniqueOrThrow({ where: { id: scenarioId }, select: { expectedOutputSchema: true } });
+	try { validateExpectedOutput(scenario.expectedOutputSchema, value); }
+	catch (error) { throw new MyError((error as Error).message, 422); }
+}
 
 export const getItems = async (
 	scenarioId?: number,
@@ -73,6 +79,7 @@ export const getItem = async (id: number) => {
 };
 
 export const addItem = async (body: ExamplesModel.addItemBody) => {
+	await validateGroundTruth(body.scenario.connect.id, body.expectedOutput);
 	const inputData =
 		typeof body.inputData === "string"
 			? { text: body.inputData }
@@ -90,7 +97,7 @@ export const addItem = async (body: ExamplesModel.addItemBody) => {
 					filename: path.basename(url),
 				})),
 			},
-			expectedOutput: body.expectedOutput,
+			expectedOutput: body.expectedOutput === null ? Prisma.DbNull : body.expectedOutput,
 			expectedOutputType: body.expectedOutputType,
 		},
 	});
@@ -103,6 +110,11 @@ export const addItem = async (body: ExamplesModel.addItemBody) => {
 };
 
 export const addItems = async (body: ExamplesModel.addItemBody[]) => {
+	if (!body.length) throw new MyError('Provide at least one example', 422);
+	for (const [index, row] of body.entries()) {
+		try { await validateGroundTruth(row.scenario.connect.id, row.expectedOutput); }
+		catch (error) { throw new MyError(`Row ${index + 1}: ${(error as Error).message}`, 422); }
+	}
 	const itemsData = body.map((b) => {
 		const inputData =
 			typeof b.inputData === "string"
@@ -122,161 +134,48 @@ export const addItems = async (body: ExamplesModel.addItemBody[]) => {
 						})),
 					}
 				: undefined,
-			expectedOutput: b.expectedOutput,
+			expectedOutput: b.expectedOutput === null ? Prisma.DbNull : b.expectedOutput,
 			expectedOutputType: b.expectedOutputType,
 		};
 	});
 
-	const createdItems = await prisma.example.createMany({
-		data: itemsData,
-	});
+	const createdItems = await prisma.$transaction(itemsData.map(data => prisma.example.create({ data: data as Prisma.ExampleUncheckedCreateInput, select: { id: true } })));
 
 	void processUpdateOfInputData(itemsData[0].scenarioId);
 
 	return {
-		items: createdItems.count,
+		items: createdItems.length,
+		exampleIds: createdItems.map(item => item.id),
 	};
 };
 
-export const importExamples = async (
-	body: ExamplesModel.importExamplesBody,
-) => {
+export const importExamples = async (body: ExamplesModel.importExamplesBody) => {
 	const { scenarioId, file, text, options } = body;
-
-	// if file is provided, read it and parse it
-	let csvText = "";
-	if (file) {
-		csvText = await file.text();
-	} else if (text) {
-		csvText = text;
-	} else {
-		throw new Error("No file or text provided");
+	if ((file === undefined) === (text === undefined)) {
+		throw new MyError('Provide exactly one file or text source.', 422);
 	}
-
-	const scenario = await prisma.scenario.findUnique({
-		where: {
-			id: Number(scenarioId),
-		},
-	});
-
-	if (!scenario) {
-		throw new Error("Scenario not found");
-	}
-
-	// Converted rather than checked: a scenario whose schema is stored as plain
-	// JSON Schema still has a usable schema, and dropping it here meant an import
-	// silently stopped validating enum values against it.
-	const expectedOutputSchema =
-		asOutputSchema(scenario.expectedOutputSchema) ?? undefined;
-
-	const mappingRaw = body.options?.mapping ?? [
-		{ isInput: true, fieldName: "text" },
-		{ isInput: false, fieldName: "" },
-	];
-	const mapping = mappingRaw.map((m, order) => ({
-		...m,
-		order,
-	}));
-	const inputMappings = mapping.filter((m) => m.isInput);
-	const outputMappings = mapping.filter((m) => !m.isInput);
-
-	const firstRowAsHeader = options?.firstRowAsHeader ?? true;
-
-	const results = Papa.parse<string[] | undefined>(csvText, {
-		skipEmptyLines: true,
-		// header: this.firstRowAsHeader(),
-	});
-
-	if (results.errors.length > 0) {
-		console.log(results.errors);
-		throw new Error("Invalid CSV file");
-	}
-
-	const data = results.data;
-
-	// TODO for now, only accept 2 columns: input and output as strings
-	if (firstRowAsHeader && data.length > 0) {
-		data.shift();
-	}
-
-	const items = data
-		.map((row) => {
-			if (
-				!row ||
-				!Array.isArray(row) ||
-				row.length !== mapping.length ||
-				mapping.length < 2
-			) {
-				return;
+	const scenario = await prisma.scenario.findUnique({ where: { id: Number(scenarioId) } });
+	if (!scenario) throw new MyError('Scenario not found', 404);
+	const source = file ? await file.text() : text!;
+	let rows;
+	try {
+		rows = parseExampleImport(source, options, file?.name);
+		// Retain the existing CSV enum cleanup before validating ground truth.
+		if ((options?.format ?? detectImportFormat(source, file?.name)) === 'csv' && scenario.expectedOutputType === 'ENUM') {
+			const values = getOnlyEnumValues(asOutputSchema(scenario.expectedOutputSchema) ?? undefined);
+			for (const row of rows) {
+				if (typeof row.expectedOutput === 'string') row.expectedOutput = clearAndValidateEnumValues(values, row.expectedOutput);
+				row.expectedOutputType = InputOutputType.ENUM;
 			}
-
-			const inputData: Record<string, string> = {};
-
-			inputMappings.forEach((m) => {
-				inputData[m.fieldName] = row[m.order];
-			});
-
-			let expectedOutput: string | undefined | object;
-			let expectedOutputType: InputOutputType = InputOutputType.STRING;
-			switch (scenario.expectedOutputType) {
-				case "STRING":
-					expectedOutput = row[outputMappings[0].order];
-					break;
-				case "ENUM": {
-					expectedOutputType = InputOutputType.ENUM;
-					expectedOutput = row[outputMappings[0].order];
-					// now check if expected output would fit in available enum values
-					const allowedValues =
-						getOnlyEnumValues(expectedOutputSchema);
-					expectedOutput = clearAndValidateEnumValues(
-						allowedValues,
-						expectedOutput,
-					);
-					break;
-				}
-				case "JSON": {
-					expectedOutputType = InputOutputType.JSON;
-					expectedOutput = outputMappings.reduce<
-						Record<string, string>
-					>((acc, m) => {
-						acc[m.fieldName] = row[m.order];
-						return acc;
-					}, {});
-					break;
-				}
-				default:
-					expectedOutput = "";
-					break;
-			}
-			// outputMappings.forEach((m) => {
-			// 	expectedOutput = row[m.order];
-			// });
-
-			return {
-				inputData: {
-					text: row[0],
-				},
-				inputDataCharsCount: row[0].length,
-				scenarioId: Number(scenarioId),
-				expectedOutput,
-				expectedOutputType,
-			};
-		})
-		.filter(notEmpty);
-
-	if (items.length === 0) {
-		throw new Error("No valid data found in CSV file");
+		}
+	} catch (error) {
+		throw new MyError((error as Error).message, 422);
 	}
-
-	const createdItems = await prisma.example.createMany({
-		data: items,
-	});
-
-	void processUpdateOfInputData(Number(scenarioId));
-
-	return {
-		items: createdItems,
-	};
+	const result = await addItems(rows.map(row => ({
+		...row,
+		scenario: { connect: { id: Number(scenarioId) } },
+	})));
+	return { items: { count: result.items }, exampleIds: result.exampleIds };
 };
 
 export const updateItem = async (
@@ -284,13 +183,15 @@ export const updateItem = async (
 	body: typeof ExamplesModel.updateItemBody.static,
 ) => {
 	const { fileURLs, filesToDeleteIds, ...updateData } = body;
+	const current = await prisma.example.findUniqueOrThrow({ where: { id } });
+	await validateGroundTruth(current.scenarioId, updateData.expectedOutput);
 
 	const inputData =
 		typeof updateData.inputData === "string"
 			? { text: updateData.inputData }
 			: updateData.inputData;
 
-	const charsCount = exampleInputCharsCount(inputData);
+	const charsCount = inputData === undefined ? undefined : exampleInputCharsCount(inputData);
 
 	// Build file operations
 	const fileOperations:
@@ -317,6 +218,7 @@ export const updateItem = async (
 		},
 		data: {
 			...updateData,
+			...(updateData.expectedOutput === null ? { expectedOutput: Prisma.DbNull } : {}),
 			inputData,
 			inputDataCharsCount: charsCount,
 			...(Object.keys(fileOperations).length > 0 && {

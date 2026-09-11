@@ -84,8 +84,8 @@ export async function markStepFinished(
 
 	if (runStep.step.handlerType === HandlerType.EXIT) {
 		queueRunUpdate(runId, {
-			completedExamples: result.outputValid ? 1 : 0,
-			failedExamples: result.outputValid ? 0 : 1,
+			completedExamples: result.success ? 1 : 0,
+			failedExamples: result.success ? 0 : 1,
 			errorTypes: result.outputErrors?.map((error) => error.code),
 		});
 	} else if (runStep.step.handlerType !== HandlerType.ENTRY) {

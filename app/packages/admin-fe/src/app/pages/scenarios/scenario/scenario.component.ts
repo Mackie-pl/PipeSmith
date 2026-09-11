@@ -17,6 +17,7 @@ import { ConfigComponent } from './tabs/config/config.component';
 import { HeaderComponent } from './header/header.component';
 import { EmptyComponent } from '../../../shared/components/placeholders/empty/empty.component';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
+import { EvaluationComponent } from './tabs/evaluation/evaluation.component';
 @Component({
 	selector: 'app-scenario',
 	templateUrl: './scenario.component.html',
@@ -26,6 +27,7 @@ import { NzSpinModule } from 'ng-zorro-antd/spin';
 		...AntDesignComponents,
 		ExamplesComponent,
 		ConfigComponent,
+		EvaluationComponent,
 		HeaderComponent,
 		EmptyComponent,
 		NzSpinModule,
@@ -35,6 +37,7 @@ import { NzSpinModule } from 'ng-zorro-antd/spin';
 export class ScenarioComponent {
 	id = input<string | undefined>(undefined);
 	tab = input<string | undefined>(undefined);
+	runId = input<string | undefined>(undefined);
 
 	// scenario = signal<Scenario | null>(null);
 	myForm = viewChild<NgForm>('myForm');

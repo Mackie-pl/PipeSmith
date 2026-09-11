@@ -3,6 +3,15 @@
 # Re-run this whenever the cert expires or PROJECT_NAME changes.
 set -euo pipefail
 
+# Native Windows uses the same persistent CA and trust repair as dev-local.ps1.
+# Do not overwrite its certificates with the legacy repository-local CA.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$SCRIPT_DIR/ensure-local-certs.ps1")"
+    ;;
+esac
+
 # Git Bash / MSYS2 rewrites any argument that looks like a Unix path into a
 # Windows path before handing it to a native .exe. That turns openssl's
 # -subj "/CN=host" into "C:/Program Files/Git/CN=host" and openssl rejects it.
@@ -44,6 +53,10 @@ IP.2 = ::1
 EOF
 
 # --- CA (reuse if present and still valid, otherwise create) ---
+if [ -f ca.pem ] && [ ! -f ca-key.pem ]; then
+  echo "ERROR: CA private key is not in this checkout. If initialized with mkcert on Windows, run scripts/ensure-local-certs.ps1 from Windows." >&2
+  exit 1
+fi
 NEED_CA=0
 if [ ! -f ca-key.pem ] || [ ! -f ca.pem ]; then
   NEED_CA=1
@@ -62,6 +75,15 @@ if [ "$NEED_CA" -eq 1 ]; then
   printf '01\n' > ca.srl || true
 else
   echo "Reusing existing CA (ca.pem)."
+fi
+
+# A checkout may have been initialized by Windows/mkcert. Never sign a leaf
+# using a stale repository CA key and a different CA certificate.
+ca_cert_mod="$(openssl x509 -noout -modulus -in ca.pem | openssl md5)"
+ca_key_mod="$(openssl rsa -noout -modulus -in ca-key.pem | openssl md5)"
+if [ "$ca_cert_mod" != "$ca_key_mod" ]; then
+  echo "ERROR: CA belongs to a different generator. For a Windows checkout, run scripts/ensure-local-certs.ps1 from Windows." >&2
+  exit 1
 fi
 
 # --- Leaf ---

@@ -66,7 +66,7 @@ export class ExitHandler extends BaseHandler {
 			}
 
 			// Validate against scenario's expected output if enabled
-			if (validateAgainstScenario && input.example.expectedOutput) {
+			if (validateAgainstScenario && input.example.expectedOutput !== null && input.example.expectedOutput !== undefined) {
 				const expectedOutput: unknown = input.example.expectedOutput;
 
 				// Basic validation - compare structure and types

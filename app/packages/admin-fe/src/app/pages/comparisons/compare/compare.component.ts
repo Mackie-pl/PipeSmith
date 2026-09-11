@@ -1,18 +1,3 @@
-/**
- * Compare tab — every run of this scenario as one point of cost against one
- * point of quality.
- *
- * The two axes come from different places on purpose. Cost is the platform's:
- * it made the calls and billed them, so `totalCostNano` is authoritative.
- * Quality is not, and cannot be — deciding whether an extraction matches the
- * ground truth needs the dataset's own notion of equality, which no generic
- * runner has. So a scorer publishes numbers onto the Run
- * (PUT /experiments/runs/:id/metrics) and this view plots whatever it finds.
- *
- * That is why the Y axis is a picker rather than a fixed field: the component
- * never hardcodes "accuracy". It offers whatever numeric metrics the runs
- * actually carry, so a scorer can add one without touching the frontend.
- */
 import {
 	ChangeDetectionStrategy,
 	Component,
@@ -21,59 +6,36 @@ import {
 	ElementRef,
 	inject,
 	input,
+	linkedSignal,
 	resource,
 	signal,
 	viewChild,
+	DestroyRef,
 } from '@angular/core';
-import { LowerCasePipe } from '@angular/common';
+import { DatePipe, LowerCasePipe, JsonPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import type Chart from 'chart.js/auto';
-import type { ChartConfiguration } from 'chart.js/auto';
-
+import type { Chart, ChartConfiguration } from 'chart.js';
 import {
 	ExperimentsConnector,
 	type ScoredRun,
 } from '@admin/pages/experiments/experiments.connector';
 import { AntDesignComponents } from '@admin/shared/ant-design.imports';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
-import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTableModule } from 'ng-zorro-antd/table';
-import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
-
-/**
- * 1e9 nanos = 1 USD.
- *
- * Typed for `bigint` as well as `string`: Prisma's type says bigint and Eden
- * carries that type through, but the backend patches `BigInt.prototype.toJSON`
- * so the value actually arrives as a string. `Number()` accepts both, and at
- * fractions of a cent there is nothing for it to lose.
- */
-const nanosToUsd = (
-	nanos: string | number | bigint | null | undefined,
-): number => (nanos === null || nanos === undefined ? 0 : Number(nanos) / 1e9);
-
-/** Metrics that are shares of 1 and read better as percentages. Anything not
- *  listed is drawn as its own number, so an unknown metric still plots. */
-const SHARE_METRICS = new Set([
-	'accuracy',
-	'completeness',
-	'parsedShare',
-	'validShare',
-]);
-
-/** Preferred Y axis, first one present wins. Purely a starting position — the
- *  picker lists everything the runs carry. */
-const PREFERRED_METRIC = ['accuracy', 'completeness', 'parsedShare'];
-
-interface Point {
-	run: ScoredRun;
-	label: string;
-	costPerExample: number;
-	value: number | null;
-}
+import {
+	completedScoredRuns,
+	costUsd,
+	fieldDifferences,
+	frontierIds,
+	metricsOf,
+	scoringDefinition,
+	SHARE_METRICS,
+	type ComparisonPoint,
+	type MetricDirection,
+} from './comparison-data';
 
 @Component({
 	selector: 'app-compare',
@@ -83,120 +45,313 @@ interface Point {
 	imports: [
 		...AntDesignComponents,
 		FormsModule,
+		DatePipe,
+		JsonPipe,
 		LowerCasePipe,
 		RouterModule,
 		NzAlertModule,
-		NzEmptyModule,
 		NzSelectModule,
 		NzSpinModule,
 		NzTableModule,
-		NzToolTipModule,
 	],
 })
 export class CompareComponent {
 	scenarioId = input.required<number>();
-
 	private connector = inject(ExperimentsConnector);
+	private destroyRef = inject(DestroyRef);
 	private canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
-	private chart: Chart | null = null;
+	private chart: Chart<'scatter'> | null = null;
 
-	metric = signal<string>('accuracy');
-
-	/**
-	 * On by default: a scenario accumulates runs of the same model from before
-	 * and after every fix to the prompt, the schema or the harness, and the old
-	 * ones are not a second opinion — they are a different experiment wearing the
-	 * same model name. Off shows the full history, which is what you want when
-	 * asking whether a change helped.
-	 */
 	latestPerModel = signal(true);
-
+	search = signal('');
+	onlyFrontier = signal(false);
+	sort = signal<'score' | 'cost' | 'newest'>('score');
+	showAllUnscored = signal(false);
 	runsResource = resource({
 		params: () => this.scenarioId(),
 		loader: ({ params }) => this.connector.getScoredRuns(params),
 	});
-
 	loading = computed(() => this.runsResource.isLoading());
-	runs = computed(() => this.runsResource.value() ?? []);
-
-	scoredRuns = computed(() => {
-		const scored = this.runs().filter((run) => this.metricsOf(run) !== null);
-		if (!this.latestPerModel()) return scored;
-		// `runs` arrives newest first, so the first sighting of a model is its
-		// most recent run. Runs with no model name keep their own identity.
-		const seen = new Set<string>();
-		return scored.filter((run) => {
-			const key = run.modelName ?? `run-${run.id}`;
-			if (seen.has(key)) return false;
-			seen.add(key);
-			return true;
-		});
+	selectedRunId = signal<number | undefined>(undefined);
+	resultPage = signal(1);
+	resultsResource = resource({
+		params: () => this.selectedRunId() ? { runId: this.selectedRunId()!, page: this.resultPage() } : undefined,
+		loader: ({ params }) => this.connector.getRunResults(params.runId, params.page),
 	});
-
-	/** Runs that cost money and carry no score — listed under the chart rather
-	 *  than dropped, so an unscored sweep is visible instead of just absent. */
+	showOutputs(runId: number) {
+		this.resultPage.set(1);
+		this.selectedRunId.set(this.selectedRunId() === runId ? undefined : runId);
+	}
+	runs = computed(() =>
+		this.runsResource.hasValue() ? this.runsResource.value() : [],
+	);
+	scoringDefinition = scoringDefinition;
+	scoringDefinitions = computed(() => [...new Set(this.runs().filter(run => Object.keys(metricsOf(run)).length).map(scoringDefinition))]);
+	selectedScoringDefinition = signal('');
+	scoredRuns = computed(() => completedScoredRuns(
+		this.runs().filter(run => !this.selectedScoringDefinition() || scoringDefinition(run) === this.selectedScoringDefinition()),
+		this.latestPerModel(),
+	));
+	availableMetrics = computed(() =>
+		[
+			...new Set(
+				this.scoredRuns().flatMap((run) => Object.keys(metricsOf(run))),
+			),
+		].sort(),
+	);
+	metric = linkedSignal<string[], string>({
+		source: this.availableMetrics,
+		computation: (available, previous) => {
+			if (previous && available.includes(previous.value))
+				return previous.value;
+			return (
+				['quality', 'accuracy', 'completeness', 'parsedShare'].find((name) =>
+					available.includes(name),
+				) ??
+				available[0] ??
+				'accuracy'
+			);
+		},
+	});
+	// Unknown metrics can be losses or errors: let the reviewer choose direction.
+	direction = linkedSignal<MetricDirection>(() => {
+		this.metric();
+		return 'higher';
+	});
+	isShare = computed(() => SHARE_METRICS.has(this.metric()) || this.metric().startsWith('criterion_'));
+	points = computed<ComparisonPoint[]>(() =>
+		this.scoredRuns()
+			.flatMap((run) => {
+				const value = metricsOf(run)[this.metric()];
+				if (value === undefined) return [];
+				const cost = costUsd(run.totalCostNano);
+				return [
+					{
+						run,
+						label: run.modelName ?? run.experimentName,
+						costPerExample:
+							cost !== null && run.totalExamples > 0
+								? cost / run.totalExamples
+								: null,
+						value,
+					},
+				];
+			})
+			.sort(
+				(a, b) =>
+					(b.value - a.value) *
+						(this.direction() === 'higher' ? 1 : -1) ||
+					(a.costPerExample ?? Infinity) -
+						(b.costPerExample ?? Infinity),
+			),
+	);
+	frontier = computed(() => frontierIds(this.points(), this.direction()));
+	visiblePoints = computed(() => {
+		const query = this.search().trim().toLowerCase();
+		return this.points()
+			.filter(
+				(point) =>
+					(!this.onlyFrontier() ||
+						this.frontier().has(point.run.id)) &&
+					`${point.label} ${point.run.id} ${point.run.experimentName}`
+						.toLowerCase()
+						.includes(query),
+			)
+			.sort((a, b) =>
+				this.sort() === 'cost'
+					? (a.costPerExample ?? Infinity) -
+						(b.costPerExample ?? Infinity)
+					: this.sort() === 'newest'
+						? b.run.id - a.run.id
+						: 0,
+			);
+	});
+	chartPoints = computed(() =>
+		this.visiblePoints().filter((point) => point.costPerExample !== null),
+	);
+	best = computed<ComparisonPoint | null>(() => this.points()[0] ?? null);
+	cheapest = computed<ComparisonPoint | null>(
+		() =>
+			[...this.points()]
+				.filter((p) => p.costPerExample !== null)
+				.sort((a, b) => a.costPerExample! - b.costPerExample!)[0] ??
+			null,
+	);
+	totalCost = computed(() =>
+		this.runs().reduce(
+			(sum, run) => sum + (costUsd(run.totalCostNano) ?? 0),
+			0,
+		),
+	);
+	unknownCostCount = computed(
+		() =>
+			this.runs().filter((run) => costUsd(run.totalCostNano) === null)
+				.length,
+	);
 	unscoredRuns = computed(() =>
-		this.runs().filter((run) => this.metricsOf(run) === null),
+		this.runs().filter(
+			(run) =>
+				run.status !== 'COMPLETED' ||
+				!Object.keys(metricsOf(run)).length,
+		),
+	);
+	shownUnscoredRuns = computed(() =>
+		this.showAllUnscored()
+			? this.unscoredRuns()
+			: this.unscoredRuns().slice(0, 6),
+	);
+	missingMetricCount = computed(
+		() => this.scoredRuns().length - this.points().length,
 	);
 
-	/** Newest few only: a scenario that has been swept a dozen times collects
-	 *  failed and abandoned runs, and an unbounded list would bury the chart. */
-	shownUnscoredRuns = computed(() => this.unscoredRuns().slice(0, 8));
+	baselineId = linkedSignal<ComparisonPoint[], number | null>({
+		source: this.points,
+		computation: (points, previous) =>
+			points.some((p) => p.run.id === previous?.value)
+				? previous!.value
+				: (points[0]?.run.id ?? null),
+	});
+	candidateId = linkedSignal<
+		{ points: ComparisonPoint[]; baselineId: number | null },
+		number | null
+	>({
+		source: () => ({
+			points: this.points(),
+			baselineId: this.baselineId(),
+		}),
+		computation: ({ points, baselineId }, previous) =>
+			points.some(
+				(p) => p.run.id === previous?.value && p.run.id !== baselineId,
+			)
+				? previous!.value
+				: (points.find((p) => p.run.id !== baselineId)?.run.id ?? null),
+	});
+	baseline = computed(
+		() => this.points().find((p) => p.run.id === this.baselineId()) ?? null,
+	);
+	candidate = computed(
+		() =>
+			this.points().find((p) => p.run.id === this.candidateId()) ?? null,
+	);
+	pair = computed(() => {
+		const baseline = this.baseline();
+		const candidate = this.candidate();
+		if (!baseline || !candidate) return null;
+		return {
+			baseline,
+			candidate,
+			delta: candidate.value - baseline.value,
+			costDelta:
+				baseline.costPerExample === null ||
+				candidate.costPerExample === null
+					? null
+					: candidate.costPerExample - baseline.costPerExample,
+			fields: fieldDifferences(baseline.run, candidate.run),
+		};
+	});
 
-	// --- run another model ---------------------------------------------------
+	formatValue(value: number | null): string {
+		return value === null
+			? '—'
+			: this.isShare()
+				? `${(value * 100).toFixed(1)}%`
+				: value.toFixed(3);
+	}
+	formatDelta(value: number | null, share = this.isShare()): string {
+		if (value === null) return '—';
+		const rounded = Number(
+			(value * (share ? 100 : 1)).toFixed(share ? 1 : 3),
+		);
+		return `${rounded > 0 ? '+' : ''}${rounded.toFixed(share ? 1 : 3)}${share ? ' pp' : ''}`;
+	}
+	formatUsd(value: number | null): string {
+		return value === null
+			? '—'
+			: `$${value.toFixed(value < 0.01 && value !== 0 ? 6 : 4)}`;
+	}
+	formatNanos(value: string | number | bigint): string { return this.formatUsd(costUsd(value)); }
+	totalUsd(run: ScoredRun): string {
+		return this.formatUsd(costUsd(run.totalCostNano));
+	}
+	formatCostDelta(value: number | null): string {
+		return value === null
+			? '—'
+			: `${value > 0 ? '+' : value < 0 ? '−' : ''}${this.formatUsd(Math.abs(value))}`;
+	}
+	formatField(value: number | null): string {
+		return value === null ? '—' : `${(value * 100).toFixed(1)}%`;
+	}
+	fieldWidth(value: number | null): number {
+		return Math.max(0, Math.min(100, (value ?? 0) * 100));
+	}
+	metricLabel(name: string): string {
+		for (const run of this.scoredRuns()) {
+			const label = (run.metrics as { metricLabels?: Record<string, unknown> } | null)?.metricLabels?.[name];
+			if (typeof label === 'string' && label.trim()) return label;
+		}
+		return (name.charAt(0).toUpperCase() + name.slice(1)).replace(
+			/([a-z])([A-Z])/g,
+			'$1 $2',
+		);
+	}
+	isImprovement(delta: number): boolean {
+		return delta * (this.direction() === 'higher' ? 1 : -1) > 0;
+	}
+	resetFilters() {
+		this.search.set('');
+		this.onlyFrontier.set(false);
+	}
+	swapRuns() {
+		const baseline = this.baselineId();
+		this.baselineId.set(this.candidateId());
+		this.candidateId.set(baseline);
+	}
 
 	modalOpen = signal(false);
 	modelName = signal('');
 	starting = signal(false);
 	startError = signal<string | null>(null);
-
-	/** The run started from this page, followed until it lands. */
-	pendingRun = signal<{
+	pendingRun = linkedSignal<{
 		runId: number;
 		modelName: string;
 		completed: number;
 		total: number;
 		status: string;
-	} | null>(null);
-
-	/**
-	 * A finished run that carries no score yet.
-	 *
-	 * This is the honest end of the loop: the platform can run a model and price
-	 * it, but quality is published by a scorer that knows the dataset, so a fresh
-	 * run reaches the chart only once something scores it. Rather than spin
-	 * forever, the page says so and hands over the command.
-	 */
+	} | null>(() => {
+		this.scenarioId();
+		return null;
+	});
 	awaitingScore = computed(() => {
 		const pending = this.pendingRun();
-		if (!pending || pending.status === 'RUNNING' || pending.status === 'PENDING') {
-			return null;
-		}
-		const run = this.runs().find((candidate) => candidate.id === pending.runId);
-		return run && this.metricsOf(run) === null ? pending : null;
+		const run = this.runs().find((run) => run.id === pending?.runId);
+		return (
+			pending?.status === 'COMPLETED' &&
+			(!run || !Object.keys(metricsOf(run)).length)
+		);
 	});
-
 	openModal() {
 		this.startError.set(null);
 		this.modelName.set('');
 		this.modalOpen.set(true);
 	}
-
 	async startRun() {
 		const modelName = this.modelName().trim();
-		if (!modelName) return;
+		if (!modelName || this.starting()) return;
+		const scenarioId = this.scenarioId();
 		this.starting.set(true);
 		this.startError.set(null);
 		try {
 			const started = await this.connector.runWithModel({
-				scenarioId: this.scenarioId(),
+				scenarioId,
 				modelName,
 			});
-			this.modalOpen.set(false);
-			if (started.runId === null) {
-				this.startError.set('The experiment was created but no run started.');
+			if (this.destroyRef.destroyed || this.scenarioId() !== scenarioId)
 				return;
-			}
+			if (started.runId === null)
+				throw new Error(
+					'The experiment was created, but no run started. Open Experiments to inspect it before retrying.',
+				);
+			this.modalOpen.set(false);
 			this.pendingRun.set({
 				runId: started.runId,
 				modelName,
@@ -204,6 +359,7 @@ export class CompareComponent {
 				total: 0,
 				status: 'PENDING',
 			});
+			this.runsResource.reload();
 			void this.followRun(started.runId);
 		} catch (error) {
 			this.startError.set(
@@ -213,244 +369,163 @@ export class CompareComponent {
 			this.starting.set(false);
 		}
 	}
-
-	/**
-	 * Poll until the run lands, then reload.
-	 *
-	 * Polling rather than the run WebSocket: this page has no other reason to
-	 * hold a socket, and the reload has to happen on *metrics* appearing, which
-	 * the socket does not announce — a scorer writes them out of band. So it
-	 * keeps checking for a while after the run itself is done.
-	 */
 	private async followRun(runId: number) {
+		const active = () =>
+			!this.destroyRef.destroyed && this.pendingRun()?.runId === runId;
 		const deadline = Date.now() + 15 * 60_000;
-		for (;;) {
+		while (active() && Date.now() < deadline) {
 			await new Promise((resolve) => setTimeout(resolve, 3000));
-			if (Date.now() > deadline) return;
-
-			let status: string;
-			let completed = 0;
-			let total = 0;
+			if (!active()) return;
 			try {
-				const response = await this.connector.getRunStatus(runId);
-				status = response.stats.status;
-				completed = response.stats.completedSteps;
-				total = response.stats.totalSteps;
-			} catch {
-				continue;
-			}
-
-			this.pendingRun.update((pending) =>
-				pending ? { ...pending, status, completed, total } : pending,
-			);
-			this.runsResource.reload();
-
-			if (status !== 'RUNNING' && status !== 'PENDING') {
-				// The run is done; keep reloading for a short while so a score
-				// published seconds later still lands on the chart on its own.
-				for (let i = 0; i < 20; i += 1) {
-					await new Promise((resolve) => setTimeout(resolve, 3000));
-					this.runsResource.reload();
-					const run = this.runs().find((candidate) => candidate.id === runId);
-					if (run && this.metricsOf(run) !== null) {
-						this.pendingRun.set(null);
-						return;
+				const { stats } = await this.connector.getRunStatus(runId);
+				if (!active()) return;
+				this.pendingRun.update((pending) =>
+					pending
+						? {
+								...pending,
+								status: stats.status,
+								completed: stats.completedSteps,
+								total: stats.totalSteps,
+							}
+						: null,
+				);
+				this.runsResource.reload();
+				if (stats.status === 'FAILED' || stats.status === 'CANCELED')
+					return;
+				if (stats.status === 'COMPLETED') {
+					for (let i = 0; i < 20 && active(); i++) {
+						await new Promise((resolve) =>
+							setTimeout(resolve, 3000),
+						);
+						if (!active()) return;
+						const run = this.runs().find((run) => run.id === runId);
+						if (run && Object.keys(metricsOf(run)).length) {
+							this.pendingRun.set(null);
+							return;
+						}
+						this.runsResource.reload();
 					}
+					return;
 				}
-				return;
+			} catch {
+				/* A transient connection failure can recover on the next poll. */
 			}
 		}
-	}
-
-	hiddenUnscoredCount = computed(
-		() => this.unscoredRuns().length - this.shownUnscoredRuns().length,
-	);
-
-	/** Every numeric metric any run carries, so the axis picker follows the
-	 *  scorer instead of this file. */
-	availableMetrics = computed(() => {
-		const names = new Set<string>();
-		for (const run of this.scoredRuns()) {
-			for (const [name, value] of Object.entries(this.metricsOf(run) ?? {})) {
-				if (typeof value === 'number' && Number.isFinite(value)) names.add(name);
-			}
-		}
-		return [...names].sort();
-	});
-
-	points = computed<Point[]>(() =>
-		this.scoredRuns()
-			.map((run) => ({
-				run,
-				label: run.modelName ?? `run #${run.id}`,
-				costPerExample:
-					run.totalExamples > 0
-						? nanosToUsd(run.totalCostNano) / run.totalExamples
-						: nanosToUsd(run.totalCostNano),
-				value: this.metricValue(run, this.metric()),
-			}))
-			.filter((point) => point.value !== null)
-			.sort((a, b) => (b.value ?? 0) - (a.value ?? 0)),
-	);
-
-	/**
-	 * The cheapest run at or above each quality level — the frontier a model has
-	 * to be on to be worth choosing. Anything not on it is beaten outright by
-	 * something both cheaper and better, which is the one comparison this whole
-	 * page exists to make.
-	 */
-	frontier = computed(() => {
-		const sorted = [...this.points()].sort(
-			(a, b) => a.costPerExample - b.costPerExample,
-		);
-		const best: Point[] = [];
-		let ceiling = -Infinity;
-		for (const point of sorted) {
-			if ((point.value ?? 0) > ceiling) {
-				best.push(point);
-				ceiling = point.value ?? 0;
-			}
-		}
-		return new Set(best.map((point) => point.run.id));
-	});
-
-	isShare = computed(() => SHARE_METRICS.has(this.metric()));
-
-	formatValue = (value: number | null): string => {
-		if (value === null) return '—';
-		return this.isShare() ? `${(value * 100).toFixed(1)}%` : value.toFixed(3);
-	};
-
-	formatUsd = (value: number): string => `$${value.toFixed(6)}`;
-
-	/** What the whole run cost, formatted. Kept here rather than in the template
-	 *  so the bigint/string ambiguity is handled in exactly one place. */
-	totalUsd = (run: ScoredRun): string =>
-		this.formatUsd(nanosToUsd(run.totalCostNano));
-
-	/** Per-field agreement for one run, worst first — the "why" behind a low
-	 *  score, which a single number can never carry. */
-	weakestFields(run: ScoredRun): { field: string; value: number }[] {
-		const fields = (run.metrics as { fields?: Record<string, number> } | null)
-			?.fields;
-		if (!fields) return [];
-		return Object.entries(fields)
-			.filter(([, value]) => typeof value === 'number')
-			.sort((a, b) => a[1] - b[1])
-			.slice(0, 5)
-			.map(([field, value]) => ({ field, value }));
-	}
-
-	/** Command that scores the pending run, for copying into a terminal. */
-	scoreCommand = computed(() => {
-		const pending = this.pendingRun();
-		return pending
-			? `bun eval/poster-eval/cli.ts score ${pending.runId} --publish`
-			: '';
-	});
-
-	private metricsOf(run: ScoredRun): Record<string, number> | null {
-		const metrics = (run.metrics as { metrics?: Record<string, number> } | null)
-			?.metrics;
-		return metrics && typeof metrics === 'object' ? metrics : null;
-	}
-
-	private metricValue(run: ScoredRun, name: string): number | null {
-		const value = this.metricsOf(run)?.[name];
-		return typeof value === 'number' && Number.isFinite(value) ? value : null;
 	}
 
 	constructor() {
-		// Follow the data: if the default metric is not among the published ones,
-		// switch to the first preference that is, so the chart is never blank
-		// merely because a scorer named things differently.
-		effect(() => {
-			const available = this.availableMetrics();
-			if (available.length === 0 || available.includes(this.metric())) return;
-			const fallback =
-				PREFERRED_METRIC.find((name) => available.includes(name)) ??
-				available[0];
-			this.metric.set(fallback);
-		});
-
-		effect(async () => {
+		effect((onCleanup) => {
 			const canvas = this.canvas()?.nativeElement;
-			const points = this.points();
-			const isShare = this.isShare();
-			const metric = this.metric();
+			const points = this.chartPoints();
 			const frontier = this.frontier();
+			const metric = this.metricLabel(this.metric());
+			const isShare = this.isShare();
+			const baselineId = this.baselineId();
+			const candidateId = this.candidateId();
+			let disposed = false;
+			onCleanup(() => {
+				disposed = true;
+				this.chart?.destroy();
+				this.chart = null;
+			});
 			if (!canvas) return;
-
-			const {
-				Chart,
-				ScatterController,
-				PointElement,
-				LinearScale,
-				Tooltip,
-			} = await import('chart.js');
-			Chart.register(ScatterController, PointElement, LinearScale, Tooltip);
-
-			this.chart?.destroy();
-			const config: ChartConfiguration = {
-				type: 'scatter',
-				data: {
-					datasets: [
-						{
-							label: metric,
-							data: points.map((point) => ({
-								x: point.costPerExample,
-								y: point.value ?? 0,
-							})),
-							pointRadius: 7,
-							pointHoverRadius: 9,
-							// On the frontier vs beaten outright, in the same colours
-							// the run banner already uses for pass and fail.
-							pointBackgroundColor: points.map((point) =>
-								frontier.has(point.run.id)
-									? 'rgba(75, 192, 192, 1)'
-									: 'rgba(255, 99, 132, 0.85)',
-							),
+			void import('chart.js').then(
+				({
+					Chart,
+					ScatterController,
+					PointElement,
+					LinearScale,
+					Tooltip,
+				}) => {
+					if (disposed) return;
+					Chart.register(
+						ScatterController,
+						PointElement,
+						LinearScale,
+						Tooltip,
+					);
+					const config: ChartConfiguration<'scatter'> = {
+						type: 'scatter',
+						data: {
+							datasets: [
+								{
+									label: metric,
+									data: points.map((point) => ({
+										x: point.costPerExample!,
+										y: point.value,
+									})),
+									pointRadius: points.map((p) =>
+										p.run.id === candidateId ||
+										p.run.id === baselineId
+											? 9
+											: 6,
+									),
+									pointHoverRadius: 11,
+									pointBackgroundColor: points.map((p) =>
+										p.run.id === baselineId
+											? '#2563eb'
+											: p.run.id === candidateId
+												? '#7c3aed'
+												: frontier.has(p.run.id)
+													? '#0d9488'
+													: '#94a3b8',
+									),
+									pointBorderColor: '#fff',
+									pointBorderWidth: 2,
+								},
+							],
 						},
-					],
-				},
-				options: {
-					responsive: true,
-					maintainAspectRatio: false,
-					scales: {
-						x: {
-							type: 'linear',
-							title: { display: true, text: 'cost per example (USD)' },
-							ticks: {
-								callback: (value) => `$${Number(value).toFixed(5)}`,
+						options: {
+							responsive: true,
+							maintainAspectRatio: false,
+							animation: false,
+							onClick: (_event, elements) => {
+								const point = points[elements[0]?.index];
+								if (point && point.run.id !== this.baselineId())
+									this.candidateId.set(point.run.id);
 							},
-						},
-						y: {
-							type: 'linear',
-							title: { display: true, text: metric },
-							ticks: isShare
-								? { callback: (value) => `${(Number(value) * 100).toFixed(0)}%` }
-								: {},
-						},
-					},
-					plugins: {
-						tooltip: {
-							callbacks: {
-								label: (item) => {
-									const point = points[item.dataIndex];
-									if (!point) return '';
-									const value = isShare
-										? `${((point.value ?? 0) * 100).toFixed(1)}%`
-										: String(point.value);
-									return `${point.label} — ${metric} ${value}, ${this.formatUsd(
-										point.costPerExample,
-									)}/example`;
+							scales: {
+								x: {
+									type: 'linear',
+									beginAtZero: true,
+									title: {
+										display: true,
+										text: 'Cost per example · USD',
+									},
+									ticks: {
+										callback: (value) =>
+											`$${Number(value).toFixed(5)}`,
+									},
+									grid: { color: '#f1f5f9' },
+								},
+								y: {
+									type: 'linear',
+									title: { display: true, text: metric },
+									ticks: isShare
+										? {
+												callback: (value) =>
+													`${(Number(value) * 100).toFixed(0)}%`,
+											}
+										: {},
+									grid: { color: '#f1f5f9' },
+								},
+							},
+							plugins: {
+								tooltip: {
+									callbacks: {
+										label: (item) => {
+											const point =
+												points[item.dataIndex];
+											return `${point.label} · #${point.run.id}: ${this.formatValue(point.value)}, ${this.formatUsd(point.costPerExample)}/example`;
+										},
+									},
 								},
 							},
 						},
-					},
+					};
+					this.chart = new Chart(canvas, config);
 				},
-			};
-			this.chart = new Chart(canvas, config);
+			);
 		});
 	}
 }

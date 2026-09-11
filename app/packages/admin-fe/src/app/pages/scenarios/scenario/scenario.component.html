@@ -49,6 +49,10 @@
 					<app-config [scenario]="scenario"></app-config>
 				</ng-template>
 			</nz-tab>
+			<nz-tab>
+				<a *nzTabLink nz-tab-link [routerLink]="['.']" [queryParams]="{ tab: 'evaluation' }" queryParamsHandling="merge">Evaluation</a>
+				<ng-template nz-tab><app-evaluation [scenarioId]="scenario.id" [initialRunId]="runId()" /></ng-template>
+			</nz-tab>
 		</nz-tabs>
 	}
 } @else if (notFound()) {

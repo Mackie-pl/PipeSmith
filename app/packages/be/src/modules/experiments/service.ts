@@ -10,6 +10,14 @@ import { prisma } from "../../db/db";
 import { PipelinesService } from "../pipelines/service";
 import { ProvidersService } from "../inference/providers/service";
 import { ValidationErrCountsObj } from "./model";
+import { summaryStepSelect, summarizeSteps } from './run-summary';
+import { catalogPriceToNanos } from '../inference/providers/catalog-pricing';
+import { validateExpectedOutput } from '../examples/validate-expected';
+
+function executionCounters(steps: Parameters<typeof summarizeSteps>[0]) {
+	const summary = summarizeSteps(steps);
+	return { ...summary, failedExamples: summary.executionFailedExamples, succeededExamples: summary.executionSucceededExamples };
+}
 
 export async function getItems(
 	orderBy: "lastRunAt" | "createdAt" = "lastRunAt",
@@ -111,6 +119,7 @@ export async function getItem(id: number) {
 				orderBy: { createdAt: "desc" },
 				take: 10,
 				omit: {},
+				include: { runStep: { select: summaryStepSelect } },
 			},
 		},
 	});
@@ -126,8 +135,9 @@ export async function getItem(id: number) {
 	return {
 		data: {
 			...item,
-			runs: item.runs.map((run) => ({
+			runs: item.runs.map(({ runStep, ...run }) => ({
 				...run,
+				...executionCounters(runStep),
 				error: Value.Check(GeneralErrorSchema, run.error)
 					? run.error
 					: null,
@@ -155,6 +165,7 @@ export async function getRuns(experimentId: number) {
 		},
 		orderBy: { createdAt: "desc" },
 		include: {
+			runStep: { select: summaryStepSelect },
 			_count: {
 				select: { runStep: true },
 			},
@@ -162,7 +173,7 @@ export async function getRuns(experimentId: number) {
 	});
 
 	return {
-		runs,
+		runs: runs.map(({ runStep, ...run }) => ({ ...run, ...executionCounters(runStep) })),
 	};
 }
 
@@ -186,6 +197,14 @@ export async function getExecutionStats(experimentId: number) {
 }
 
 export async function startExecution(experimentId: number) {
+	const dataset = await prisma.experiment.findUniqueOrThrow({
+		where: { id: experimentId }, select: { scenario: { select: { expectedOutputSchema: true, examples: { select: { id: true, expectedOutput: true } } } } },
+	});
+	if (!dataset.scenario.examples.length) throw new Error('Scenario has no examples. Add an example before running.');
+	for (const example of dataset.scenario.examples) {
+		try { validateExpectedOutput(dataset.scenario.expectedOutputSchema, example.expectedOutput); }
+		catch (error) { throw new Error(`Example ${example.id}: ${(error as Error).message}`); }
+	}
 	// update experiment lastRunAt
 	await prisma.experiment.update({
 		where: {
@@ -198,7 +217,6 @@ export async function startExecution(experimentId: number) {
 	const result = await Orchestrator.startExecution(experimentId);
 	return {
 		runId: result.runId,
-		plan: result.plan,
 		message: "Experiment execution started",
 	};
 }
@@ -405,11 +423,13 @@ async function resolvePipeline(scenarioId: number): Promise<number> {
  * `costNano: 0`, which puts the model at the origin of every cost chart. Prices
  * arrive as decimal USD per token and are stored in nanos.
  */
-async function ensurePinnedModel(providerId: number, modelName: string) {
+export async function ensurePinnedModel(providerId: number, modelName: string) {
 	const existing = await prisma.modelVariant.findFirst({
 		where: { providerId, model: { name: modelName } },
 	});
 	if (existing) return existing;
+	const provider = await ProvidersService.getItem(providerId);
+	if (!provider?.allowModelSearch) throw new Error('Catalog model search is disabled for this provider.');
 
 	const catalog = await ProvidersService.getModels(providerId);
 	const entry = catalog.find((model) => model.id === modelName);
@@ -419,13 +439,10 @@ async function ensurePinnedModel(providerId: number, modelName: string) {
 		);
 	}
 
-	const toNanos = (decimal: string | undefined): number => {
-		const value = decimal === undefined ? NaN : parseFloat(decimal);
-		// OpenRouter uses "-1" for "price varies" on router pseudo-models;
-		// treating that as free would put them at the origin of the cost axis.
-		return Number.isFinite(value) && value > 0 ? Math.round(value * 1e9) : 0;
-	};
+	const toNanos = catalogPriceToNanos;
 	const pricing = entry.pricing ?? {};
+	const prompt = provider.isLocal ? 0 : toNanos(pricing.prompt, true);
+	const completion = provider.isLocal ? 0 : toNanos(pricing.completion, true);
 
 	await ProvidersService.addModel(providerId, {
 		modelNameId: entry.id,
@@ -434,15 +451,15 @@ async function ensurePinnedModel(providerId: number, modelName: string) {
 		outputModalities: entry.architecture?.output_modalities ?? [],
 		supportedParameters: entry.supported_parameters ?? [],
 		costProfile: {
-			prompt: toNanos(pricing.prompt),
-			completion: toNanos(pricing.completion),
+			prompt,
+			completion,
 			request: toNanos(pricing.request),
 			image: toNanos(pricing.image),
 			audio: toNanos(pricing.audio),
 			webSearch: toNanos(pricing.web_search),
 			internalReasoning: toNanos(pricing.internal_reasoning),
 		},
-		isFree: toNanos(pricing.prompt) === 0 && toNanos(pricing.completion) === 0,
+		isFree: prompt === 0 && completion === 0,
 	});
 
 	const pinned = await prisma.modelVariant.findFirst({
@@ -487,6 +504,8 @@ export async function getScoredRuns(scenarioId?: number) {
 			status: true,
 			createdAt: true,
 			endedAt: true,
+			startedAt: true,
+			runStep: { select: summaryStepSelect },
 			totalCostNano: true,
 			totalExamples: true,
 			succeededExamples: true,
@@ -504,8 +523,10 @@ export async function getScoredRuns(scenarioId?: number) {
 	});
 
 	return {
-		runs: runs.map(({ experiment, ...run }) => ({
+		runs: runs.map(({ experiment, runStep, ...run }) => ({
 			...run,
+			...executionCounters(runStep),
+			durationMs: run.endedAt ? run.endedAt.getTime() - run.startedAt.getTime() : null,
 			experimentId: experiment.id,
 			experimentName: experiment.name,
 			scenarioId: experiment.scenario.id,
@@ -576,6 +597,50 @@ export async function getRunDetails(
 	}
 
 	throw new Error("Run not found");
+}
+
+export async function getRunResults(runId: number, options: {
+  page?: number; pageSize?: number; selectedExamples?: string; includeInput?: boolean; includeLlmRequest?: boolean;
+} = {}) {
+  const run = await prisma.run.findUniqueOrThrow({ where: { id: runId }, select: { id: true, status: true, totalExamples: true } });
+  const page = options.page ?? 1;
+  const pageSize = options.pageSize ?? 20;
+  const ids = options.selectedExamples?.split(',').map(Number);
+  if (ids?.some(id => !Number.isSafeInteger(id) || id <= 0)) throw new Error('Invalid example IDs');
+  const where = { runId, ...(ids ? { exampleId: { in: ids } } : {}) };
+  const all = await prisma.runStep.findMany({ where, select: { exampleId: true }, distinct: ['exampleId'], orderBy: { exampleId: 'asc' } });
+  const selected = all.slice((page - 1) * pageSize, page * pageSize).map(s => s.exampleId);
+  const steps = await prisma.runStep.findMany({
+    where: { runId, exampleId: { in: selected } }, orderBy: { id: 'asc' },
+    select: {
+      ...summaryStepSelect, id: true,
+      // ENTRY output contains the entire input envelope; never fetch it by default.
+      output: false,
+    },
+  });
+  const outputs = await prisma.runStep.findMany({
+    where: { runId, exampleId: { in: selected }, step: { handlerType: { in: ['EXIT', 'LLM'] } } },
+    select: { id: true, exampleId: true, output: true, step: { select: { handlerType: true } } }, orderBy: { id: 'asc' },
+  });
+  const inputs = options.includeInput ? await prisma.runStep.findMany({ where: { runId, exampleId: { in: selected }, step: { handlerType: 'ENTRY' } }, select: { exampleId: true, output: true } }) : [];
+  const requests = options.includeLlmRequest ? await prisma.runStep.findMany({ where: { runId, exampleId: { in: selected }, llmData: { isNot: null } }, select: { exampleId: true, llmData: { select: { llmRequest: true } } } }) : [];
+  return {
+    runId, status: run.status, page, pageSize, totalExamples: all.length,
+    nextPage: page * pageSize < all.length ? page + 1 : null,
+    costUnit: 'nanoUSD', durationUnit: 'ms',
+    examples: selected.map(exampleId => {
+      const group = steps.filter(s => s.exampleId === exampleId);
+      const candidates = outputs.filter(s => s.exampleId === exampleId);
+      const output = candidates.find(s => s.step.handlerType === 'EXIT' && s.output !== null) ?? candidates.filter(s => s.step.handlerType === 'LLM').at(-1);
+      return {
+        exampleId, output: output?.output ?? null, ...summarizeSteps(group),
+        durationMs: group.reduce((sum, s) => sum + (s.duration ?? 0), 0),
+        status: group.some(s => s.status === 'FAILED') ? 'FAILED' : group.every(s => s.status === 'COMPLETED') ? 'COMPLETED' : run.status,
+        ...(options.includeInput ? { inputData: (inputs.find(e => e.exampleId === exampleId)?.output as { inputData?: unknown } | null)?.inputData ?? null } : {}),
+        ...(options.includeLlmRequest ? { llmRequests: requests.filter(s => s.exampleId === exampleId).map(s => s.llmData?.llmRequest) } : {}),
+      };
+    }),
+  };
 }
 
 export async function createWithNewPipelineVersion(

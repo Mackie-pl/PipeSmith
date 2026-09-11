@@ -5,6 +5,7 @@ import {
 	effect,
 	ElementRef,
 	inject,
+	linkedSignal,
 	resource,
 	Signal,
 	signal,
@@ -99,7 +100,20 @@ export class ExperimentComponent {
 		},
 	});
 
-	selectedRun = signal<SingleExperimentRun | null>(null);
+	private requestedRunId = toSignal(
+		this._route.queryParamMap.pipe(map(params => Number(params.get('runId')) || null)),
+	);
+	selectedRun = linkedSignal({
+		source: () => ({
+			runs: this.experiment.value()?.runs ?? [],
+			requestedId: this.requestedRunId(),
+		}),
+		computation: (source, previous): SingleExperimentRun | null => {
+			const id = source.requestedId !== previous?.source.requestedId
+				? source.requestedId : previous?.value?.id ?? source.requestedId;
+			return source.runs.find(run => run.id === id) ?? null;
+		},
+	});
 
 	lastRun = computed(() => {
 		const experiment = this.experiment.value();

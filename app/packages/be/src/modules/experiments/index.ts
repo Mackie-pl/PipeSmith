@@ -311,6 +311,14 @@ export const experiments = new Elysia({
 			// response: ExperimentsModel.RunDetails,
 		},
 	)
+	.get('/runs/:runId/results', ({ params, query }) => ExperimentsService.getRunResults(Number(params.runId), query), {
+		params: t.Object({ runId: t.Numeric() }),
+		query: t.Object({
+			page: t.Optional(t.Numeric({ minimum: 1 })), pageSize: t.Optional(t.Numeric({ minimum: 1, maximum: 100 })),
+			selectedExamples: t.Optional(t.String()),
+			includeInput: t.Optional(t.BooleanString()), includeLlmRequest: t.Optional(t.BooleanString()),
+		}),
+	})
 	.delete(
 		"/:id",
 		async ({ params }) => {

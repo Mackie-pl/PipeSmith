@@ -55,8 +55,9 @@ export class ExamplesComponent {
 	}
 
 	async onSimpleAddConfirm(instance: ExampleComponent) {
+		if (!instance.isValidInput() || !instance.isValidOutput()) return false;
 		const scenario = this.scenario();
-		if (!scenario) return;
+		if (!scenario) return false;
 
 		let expectedOutput: string | JsonObject | null = null;
 		switch (instance.expectedOutputType()) {
@@ -72,28 +73,38 @@ export class ExamplesComponent {
 		}
 		const created = await this.connector.addNewExampleItem(
 			scenario.id,
-			instance.content(),
+			instance.getInputData(),
 			instance.assetUrls(),
 			instance.expectedOutputType(),
 			expectedOutput,
 		);
 		const createdId = created.data?.item?.id;
-		if (createdId) {
-			await instance.uploadPendingFiles(createdId);
+		if (!createdId) {
+			this.message.error('Failed to create example');
+			return false;
 		}
+		await instance.uploadPendingFiles(createdId);
 		this.examples.reload();
+		return true;
 	}
 
 	async onImportConfirm(file?: File, text?: string, config?: ImportConfig) {
 		this.loading.set(true);
-		await this.connector.importExamples(
-			this.scenario()!,
-			file,
-			text,
-			config,
-		);
-		this.examples.reload();
-		this.loading.set(false);
+		try {
+			const response = await this.connector.importExamples(
+				this.scenario()!, file, text, config,
+			);
+			if (response.error || !response.data) {
+				const value = response.error?.value;
+				throw new Error(typeof value === 'object' && value !== null && 'message' in value
+					? String(value.message) : 'Import failed. Check the mapping and scenario output schema.');
+			}
+			this.examples.reload();
+			this.message.success(`Imported ${response.data.items.count} examples.`);
+			return true;
+		} finally {
+			this.loading.set(false);
+		}
 	}
 
 	async deleteItem(id: number) {
@@ -131,19 +142,28 @@ export class ExamplesComponent {
 		const modal = this.modal.create<ExampleImporterComponent>({
 			nzTitle: 'Import examples',
 			nzContent: ExampleImporterComponent,
+			nzWidth: 900,
+			nzOkText: 'Import examples',
 			// nzViewContainerRef: this.viewContainerRef,
 			nzData: {
 				scenarioId: this.scenario()?.id,
 			},
-			nzOnOk: (instance) => {
-				const file = instance.file();
-				const config = instance.config();
-				const text = instance.rawStringData();
-				this.onImportConfirm(
-					file || undefined,
-					text || undefined,
-					config || undefined,
-				);
+			nzOnOk: async (instance) => {
+				instance.submitError.set('');
+				if (!instance.canImport()) {
+					instance.submitError.set('Choose valid data and resolve the preview errors before importing.');
+					return false;
+				}
+				try {
+					return await this.onImportConfirm(
+						instance.sourceMode() === 'file' ? instance.file() ?? undefined : undefined,
+						instance.sourceMode() === 'text' ? instance.rawStringData() : undefined,
+						instance.config(),
+					);
+				} catch (error) {
+					instance.submitError.set((error as Error).message);
+					return false;
+				}
 			},
 		});
 		modal.afterOpen.subscribe(() => console.log('[afterOpen] emitted!'));
@@ -171,7 +191,7 @@ export class ExamplesComponent {
 		if (example.inputData?.['text']) return example.inputData['text'];
 		if (example.inputData?.['json'])
 			return JSON.stringify(example.inputData['json']);
-		return '';
+		return example.inputData == null ? '' : JSON.stringify(example.inputData);
 	}
 
 	getFileNames(files: ScenarioType['examples'][number]['files']): string {

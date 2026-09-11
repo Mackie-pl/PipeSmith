@@ -1,4 +1,5 @@
-import { Elysia } from "elysia";
+import { Elysia, t } from "elysia";
+import { ensurePinnedModel } from '../../experiments/service';
 import { ProviderInputCreate, ProviderInputUpdate } from "@prismabox/Provider";
 import { ProvidersService } from "./service";
 import * as ProviderModel from "./model";
@@ -21,6 +22,10 @@ export const provider = new Elysia({
 		const response = await ProvidersService.getModels(parseInt(params.id));
 		return response;
 	})
+	.post('/item/:id/pin-model', async ({ params, body }) => {
+		const variant = await ensurePinnedModel(Number(params.id), body.modelNameId);
+		return { modelId: variant.modelId, modelVariantId: variant.id, providerId: Number(params.id), modelName: body.modelNameId };
+	}, { body: t.Object({ modelNameId: t.String({ minLength: 1 }) }) })
 	.get("/item/:id", async ({ params }) => {
 		const response = await ProvidersService.getItem(parseInt(params.id));
 		return response;

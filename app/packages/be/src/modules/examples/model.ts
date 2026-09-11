@@ -2,9 +2,17 @@ import { t } from "elysia";
 import { Asset } from "@prismabox/Asset";
 import { ExampleInputCreate, ExampleInputUpdate } from "@prismabox/Example";
 
-export const importExamplesOptions = t.Object({
+export const importExamplesOptions = t.ObjectString({
+	format: t.Optional(t.Union([t.Literal('csv'), t.Literal('json'), t.Literal('jsonl')])),
 	separator: t.Optional(t.String()),
+	quoteChar: t.Optional(t.String()),
 	firstRowAsHeader: t.Optional(t.Boolean()),
+	recordsPath: t.Optional(t.String()),
+	inputPath: t.Optional(t.String()),
+	outputPath: t.Optional(t.Union([t.String(), t.Null()])),
+	outputType: t.Optional(t.Union([t.Literal('auto'), t.Literal('STRING'), t.Literal('JSON'), t.Literal('ENUM')])),
+	inputColumn: t.Optional(t.Integer({ minimum: 0 })),
+	outputColumn: t.Optional(t.Integer({ minimum: -1 })),
 	mapping: t.Optional(
 		t.Array(
 			t.Object({

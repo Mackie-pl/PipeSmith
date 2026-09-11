@@ -10,9 +10,4 @@
 // 	items?: OutputSchema;
 // }
 
-export interface ImportConfig {
-	firstRowAsHeader: boolean;
-	separator: string;
-	quoteChar?: string;
-	encoding?: string;
-}
+export type { ExampleImportOptions as ImportConfig } from '@be/types/example-import';

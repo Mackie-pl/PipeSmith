@@ -1,204 +1,765 @@
-@if (loading()) {
-	<nz-spin nzSimple></nz-spin>
-} @else if (runs().length === 0) {
-	<nz-empty
-		nzNotFoundContent="No runs for this scenario yet. Run an experiment against it, then publish scores onto the runs."
-	></nz-empty>
-} @else {
-	<div class="compare">
-		<div class="compare__toolbar">
-			<label>
-				Quality metric
-				<nz-select
-					[ngModel]="metric()"
-					(ngModelChange)="metric.set($event)"
-					[nzDisabled]="availableMetrics().length === 0"
-					nzPlaceHolder="no scores published"
-				>
-					@for (name of availableMetrics(); track name) {
-						<nz-option [nzValue]="name" [nzLabel]="name"></nz-option>
-					}
-				</nz-select>
-			</label>
-			<label
-				nz-tooltip
-				nzTooltipTitle="A model re-run after a prompt, schema or harness change is a different experiment under the same name. Turn this off to see every run and compare them against each other."
-			>
-				<nz-switch
-					[ngModel]="latestPerModel()"
-					(ngModelChange)="latestPerModel.set($event)"
-					nzSize="small"
-				></nz-switch>
-				Latest run per model
-			</label>
-			<button nz-button nzType="primary" (click)="openModal()">
-				<nz-icon nzType="plus" />
-				Run another model
-			</button>
-			<span class="compare__hint">
-				Cost is measured by PipeSmith; quality is whatever a scorer published
-				onto the run. Teal points are on the cost/quality frontier — nothing
-				cheaper scored higher.
-			</span>
+<div class="compare">
+	<div class="compare__toolbar">
+		<div>
+			<h2>Find the right trade-off</h2>
+			<p>
+				Compare quality and cost, then inspect what changed between
+				runs.
+			</p>
 		</div>
+		<div class="compare__actions">
+			<a nz-button [routerLink]="['/scenarios', scenarioId()]" [queryParams]="{ tab: 'evaluation' }">Evaluation settings</a>
+			<button
+				nz-button
+				[nzLoading]="loading()"
+				(click)="runsResource.reload()"
+			>
+				Refresh
+			</button>
+			<button
+				nz-button
+				nzType="primary"
+				(click)="openModal()"
+				[disabled]="starting()"
+			>
+				<nz-icon nzType="plus" /> Run another model
+			</button>
+		</div>
+	</div>
+
+	@if (runsResource.error()) {
+		<nz-alert
+			nzType="error"
+			nzShowIcon
+			nzMessage="Could not load comparison data"
+			nzDescription="Check the backend connection and use Refresh to try again."
+		/>
+	} @else if (loading() && runs().length === 0) {
+		<div class="compare__empty" role="status">
+			<nz-spin nzSimple />
+			<p>Loading runs and scores…</p>
+		</div>
+	} @else if (runs().length === 0) {
+		<div class="compare__empty">
+			<h3>Your comparison starts with a run</h3>
+			<p>
+				Run a model on this dataset. Once quality scores are published,
+				compare the results here.
+			</p>
+			<a nz-button [routerLink]="['/scenarios', scenarioId()]"
+				>Open dataset</a
+			>
+		</div>
+	} @else {
+		<section class="compare__panel" aria-label="Model execution comparison">
+			<h3>Model results</h3>
+			<p>Compare outputs, execution and spend from every run. Quality scores appear below when published.</p>
+			<nz-table #executionTable [nzData]="runs()" [nzPageSize]="10" [nzScroll]="{ x: '1000px' }">
+				<thead><tr><th nzWidth="220px">Model / run</th><th>Status</th><th>Executed</th><th>Execution failures</th><th>Ground-truth mismatches</th><th>Output validation failures</th><th>Cost · USD</th><th>Time · seconds</th></tr></thead>
+				<tbody>
+					@for (run of executionTable.data; track run.id) {
+						<tr>
+							<td><strong>{{ run.modelName ?? run.experimentName }}</strong><br /><a [routerLink]="['/experiments', run.experimentId]" [queryParams]="{ runId: run.id }">Run #{{ run.id }}</a><br /><button nz-button nzType="link" (click)="showOutputs(run.id)">{{ selectedRunId() === run.id ? 'Hide outputs' : 'View outputs' }}</button><br /><a [routerLink]="['/scenarios', scenarioId()]" [queryParams]="{ tab: 'evaluation', runId: run.id }">Evaluate / review</a>@if (run.metrics) { <br /><small>{{ scoringDefinition(run) }}</small> }</td>
+							<td>{{ run.status }}</td><td>{{ run.executionSucceededExamples }} / {{ run.totalExamples }}</td>
+							<td>{{ run.executionFailedExamples }}</td><td>{{ run.groundTruthMismatchExamples }}</td><td>{{ run.outputValidationFailedExamples }}</td>
+							<td>{{ totalUsd(run) }}</td><td>{{ run.durationMs === null ? '—' : (run.durationMs / 1000).toFixed(2) }}</td>
+						</tr>
+					}
+				</tbody>
+			</nz-table>
+			@if (selectedRunId()) {
+				<h4>Outputs · run #{{ selectedRunId() }}</h4>
+				@if (resultsResource.isLoading()) { <nz-spin nzSimple /> }
+				@if (resultsResource.error()) { <nz-alert nzType="error" nzMessage="Could not load outputs" /><button nz-button (click)="resultsResource.reload()">Retry</button> }
+				@if (resultsResource.hasValue()) {
+					@for (example of resultsResource.value().examples; track example.exampleId) {
+						<details><summary>Example #{{ example.exampleId }} · {{ example.status }} · {{ formatNanos(example.totalCostNano) }} · {{ example.durationMs }} ms</summary><pre class="compare__output">{{ example.output | json }}</pre></details>
+					}
+					<button nz-button [disabled]="resultPage() === 1" (click)="resultPage.set(resultPage() - 1)">Previous</button>
+					<button nz-button [disabled]="resultsResource.value().nextPage === null" (click)="resultPage.set(resultPage() + 1)">Next</button>
+				}
+			}
+		</section>
+		<section class="compare__summary" aria-label="Comparison overview">
+			<div class="compare__stat">
+				<span>Runs with this metric</span
+				><strong>{{ points().length }}</strong>
+				<small>{{
+					latestPerModel()
+						? "Latest scored run per model"
+						: "All completed, scored runs"
+				}}</small>
+			</div>
+			<div class="compare__stat">
+				<span>Best {{ metricLabel(metric()) | lowercase }}</span>
+				<strong>{{ formatValue(best()?.value ?? null) }}</strong
+				><small>{{ best()?.label ?? "Awaiting scores" }}</small>
+			</div>
+			<div class="compare__stat">
+				<span>Lowest cost / example</span
+				><strong>{{
+					formatUsd(cheapest()?.costPerExample ?? null)
+				}}</strong>
+				<small>{{ cheapest()?.label ?? "No comparable costs" }}</small>
+			</div>
+			<div class="compare__stat">
+				<span>Total recorded spend</span
+				><strong>{{ formatUsd(totalCost()) }}</strong>
+				<small
+					>Across all {{ runs().length }} runs
+					@if (unknownCostCount()) {
+						· {{ unknownCostCount() }} costs unknown
+					}
+				</small>
+			</div>
+		</section>
 
 		@if (pendingRun(); as pending) {
 			<nz-alert
-				[nzType]="awaitingScore() ? 'warning' : 'info'"
 				nzShowIcon
+				[nzType]="
+					pending.status === 'FAILED'
+						? 'error'
+						: awaitingScore()
+							? 'warning'
+							: 'info'
+				"
 				[nzMessage]="pendingMessage"
 				[nzDescription]="pendingDescription"
-			>
-			</nz-alert>
-			<ng-template #pendingMessage>
-				{{ pending.modelName }} — {{ pending.status | lowercase }}
+			/>
+			<ng-template #pendingMessage
+				>{{ pending.modelName }} · {{ pending.status | lowercase }}
 				@if (pending.total > 0) {
-					({{ pending.completed }}/{{ pending.total }} steps)
+					· {{ pending.completed }}/{{ pending.total }} steps
 				}
 			</ng-template>
 			<ng-template #pendingDescription>
 				@if (awaitingScore()) {
-					The run finished and its cost is recorded, but no quality score has
-					been published for it yet — PipeSmith runs and prices a model, it
-					cannot judge the answers. Score it and the point appears here:
-					<code class="compare__command">{{ scoreCommand() }}</code>
-					<br />
-					This page keeps checking for a minute; reload any time after that.
+					The run completed. Quality scores have not been published
+					yet. Refresh after scoring to include it in the comparison.
+				} @else if (
+					pending.status === "FAILED" || pending.status === "CANCELED"
+				) {
+					Open the run below to inspect its results.
+				} @else if (pending.status === "COMPLETED") {
+					The run completed and its scores are available.
 				} @else {
-					Watching this run. The chart updates on its own when it lands and a
-					score is published for it.
+					Results will appear here as the run completes and scores
+					become available.
 				}
 			</ng-template>
 		}
 
-		@if (points().length === 0) {
-			<nz-empty
-				nzNotFoundContent="These runs carry no published scores yet, so there is nothing to plot."
-			></nz-empty>
+		@if (scoringDefinitions().length > 1 && !selectedScoringDefinition()) { <nz-alert nzType="warning" nzShowIcon nzMessage="These scores use different evaluation definitions. Select one definition for a consistent comparison." /> }
+		<div class="compare__controls">
+			<label>Scoring definition<select [ngModel]="selectedScoringDefinition()" (ngModelChange)="selectedScoringDefinition.set($event)"><option value="">All definitions</option>@for (definition of scoringDefinitions(); track definition) { <option [value]="definition">{{ definition }}</option> }</select></label>
+			<label
+				>Quality metric
+				<select
+					[ngModel]="metric()"
+					(ngModelChange)="metric.set($event)"
+					[disabled]="!availableMetrics().length"
+				>
+					@for (name of availableMetrics(); track name) {
+						<option [value]="name">{{ metricLabel(name) }}</option>
+					}
+				</select>
+			</label>
+			<label
+				>Better score
+				<select
+					[ngModel]="direction()"
+					(ngModelChange)="direction.set($event)"
+				>
+					<option value="higher">Higher is better</option>
+					<option value="lower">Lower is better</option>
+				</select>
+			</label>
+			<label class="compare__check"
+				><input
+					type="checkbox"
+					[ngModel]="latestPerModel()"
+					(ngModelChange)="latestPerModel.set($event)"
+				/>Latest scored run per model</label
+			>
+		</div>
+
+		@if (points().length > 0) {
+			<section class="compare__panel" aria-labelledby="tradeoff-title">
+				<div class="compare__section-heading">
+					<div>
+						<h3 id="tradeoff-title">Cost &amp; quality</h3>
+						<p>
+							Choose a point to compare it with your baseline. The
+							table offers the same selection.
+						</p>
+					</div>
+					<div class="compare__legend">
+						<span class="baseline-dot">Baseline</span
+						><span class="candidate-dot">Candidate</span
+						><span class="frontier-dot">Efficient</span
+						><span class="other-dot">Other runs</span>
+					</div>
+				</div>
+				@if (chartPoints().length > 0) {
+					<div class="compare__chart">
+						<canvas
+							#canvas
+							role="img"
+							[attr.aria-label]="
+								metricLabel(metric()) +
+								' against cost per example. Values and run selection are available in the table below.'
+							"
+						></canvas>
+					</div>
+				} @else {
+					<div class="compare__empty">
+						<p>
+							No chart points for these filters. Runs also need a
+							recorded cost and example count.
+						</p>
+					</div>
+				}
+				<p class="compare__note">
+					Efficient runs have no alternative with equal or better
+					{{ metricLabel(metric()) | lowercase }} at an equal or lower
+					cost, with at least one advantage.
+				</p>
+			</section>
+
+			<section class="compare__panel" aria-labelledby="runs-title">
+				<div class="compare__section-heading">
+					<div>
+						<h3 id="runs-title">
+							Run results
+							<span class="compare__count"
+								>{{ visiblePoints().length }} /
+								{{ points().length }}</span
+							>
+						</h3>
+						<p>
+							Select a baseline and candidate to see their
+							differences below.
+						</p>
+					</div>
+				</div>
+				<div class="compare__filters">
+					<input
+						nz-input
+						aria-label="Search runs"
+						placeholder="Search model, experiment or run ID"
+						[ngModel]="search()"
+						(ngModelChange)="search.set($event)"
+					/>
+					<label class="compare__check"
+						><input
+							type="checkbox"
+							[ngModel]="onlyFrontier()"
+							(ngModelChange)="onlyFrontier.set($event)"
+						/>Efficient runs only</label
+					>
+					<label
+						>Sort
+						<select
+							[ngModel]="sort()"
+							(ngModelChange)="sort.set($event)"
+						>
+							<option value="score">Best score</option>
+							<option value="cost">Lowest cost</option>
+							<option value="newest">Newest run</option>
+						</select></label
+					>
+				</div>
+				@if (visiblePoints().length > 0) {
+					<nz-table
+						#scoreTable
+						[nzData]="visiblePoints()"
+						[nzPageSize]="10"
+						[nzShowPagination]="visiblePoints().length > 10"
+						[nzScroll]="{ x: '850px' }"
+						nzSize="middle"
+					>
+						<thead>
+							<tr>
+								<th>Model / run</th>
+								<th>{{ metricLabel(metric()) }}</th>
+								<th>Δ vs baseline</th>
+								<th>Cost / example</th>
+								<th>Exact match</th>
+								<th>Compare</th>
+							</tr>
+						</thead>
+						<tbody>
+							@for (
+								point of scoreTable.data;
+								track point.run.id
+							) {
+								<tr
+									[class.is-baseline]="
+										point.run.id === baselineId()
+									"
+									[class.is-candidate]="
+										point.run.id === candidateId()
+									"
+								>
+									<td>
+										<strong class="compare__model">{{
+											point.label
+										}}</strong>
+										<div class="compare__run-meta">
+											<a
+												[routerLink]="[
+													'/experiments',
+													point.run.experimentId,
+												]"
+												[queryParams]="{
+													runId: point.run.id,
+												}"
+												>Run #{{ point.run.id }}</a
+											>
+											<span
+												>Version
+												{{
+													point.run.pipelineVersion
+												}}</span
+											>
+											@if (frontier().has(point.run.id)) {
+												<span class="compare__badge"
+													>Efficient</span
+												>
+											}
+										</div>
+									</td>
+									<td class="compare__number">
+										<strong>{{
+											formatValue(point.value)
+										}}</strong>
+									</td>
+									<td class="compare__number">
+										@if (baseline(); as base) {
+											<span
+												[class.positive]="
+													isImprovement(
+														point.value - base.value
+													)
+												"
+												[class.negative]="
+													point.value !==
+														base.value &&
+													!isImprovement(
+														point.value - base.value
+													)
+												"
+												>{{
+													formatDelta(
+														point.value - base.value
+													)
+												}}</span
+											>
+										}
+									</td>
+									<td class="compare__number">
+										{{ formatUsd(point.costPerExample) }}
+									</td>
+									<td>
+										{{ point.run.succeededExamples }} /
+										{{ point.run.totalExamples }}
+									</td>
+									<td>
+										<div class="compare__actions">
+											<button
+												nz-button
+												nzSize="small"
+												[attr.aria-pressed]="
+													point.run.id ===
+													baselineId()
+												"
+												[attr.aria-label]="
+													'Use run ' +
+													point.run.id +
+													' as baseline'
+												"
+												(click)="
+													baselineId.set(point.run.id)
+												"
+											>
+												Baseline
+											</button>
+											<button
+												nz-button
+												nzSize="small"
+												[disabled]="
+													point.run.id ===
+													baselineId()
+												"
+												[attr.aria-pressed]="
+													point.run.id ===
+													candidateId()
+												"
+												[attr.aria-label]="
+													'Compare run ' +
+													point.run.id
+												"
+												(click)="
+													candidateId.set(
+														point.run.id
+													)
+												"
+											>
+												Compare
+											</button>
+										</div>
+									</td>
+								</tr>
+							}
+						</tbody>
+					</nz-table>
+				} @else {
+					<div class="compare__empty">
+						<h4>No matching runs</h4>
+						<button nz-button (click)="resetFilters()">
+							Clear filters
+						</button>
+					</div>
+				}
+				<p class="compare__note">
+					Exact match counts whole examples that match the expected
+					output. Quality scores may give partial credit. Percentage
+					score changes are shown in percentage points (pp).
+				</p>
+				@if (missingMetricCount()) {
+					<p class="compare__note">
+						{{ missingMetricCount() }} scored runs do not publish
+						this metric and are excluded.
+					</p>
+				}
+			</section>
+
+			<section class="compare__panel" aria-labelledby="pair-title">
+				<div class="compare__section-heading">
+					<div>
+						<h3 id="pair-title">Compare two runs</h3>
+						<p>
+							Candidate minus baseline. Field agreement changes
+							are ordered with regressions first.
+						</p>
+					</div>
+					<button nz-button [disabled]="!pair()" (click)="swapRuns()">
+						Swap runs
+					</button>
+				</div>
+				<div class="compare__pair-selectors">
+					<label class="baseline-label"
+						>Baseline<select
+							[ngModel]="baselineId()"
+							(ngModelChange)="baselineId.set($event)"
+						>
+							@for (point of points(); track point.run.id) {
+								<option [ngValue]="point.run.id">
+									#{{ point.run.id }} · {{ point.label }}
+								</option>
+							}
+						</select></label
+					>
+					<label class="candidate-label"
+						>Candidate<select
+							[ngModel]="candidateId()"
+							(ngModelChange)="candidateId.set($event)"
+						>
+							@for (point of points(); track point.run.id) {
+								@if (point.run.id !== baselineId()) {
+									<option [ngValue]="point.run.id">
+										#{{ point.run.id }} · {{ point.label }}
+									</option>
+								}
+							}
+						</select></label
+					>
+				</div>
+				@if (pair(); as pair) {
+					<div class="compare__pair-meta">
+						<span
+							>Baseline:
+							{{ pair.baseline.run.totalExamples }} examples ·
+							{{
+								pair.baseline.run.createdAt
+									| date: "MMM d, y, HH:mm"
+							}}
+							· version {{ pair.baseline.run.pipelineVersion }}
+							<a
+								[routerLink]="[
+									'/experiments',
+									pair.baseline.run.experimentId,
+								]"
+								[queryParams]="{ runId: pair.baseline.run.id }"
+								>Inspect baseline</a
+							></span
+						>
+						<span
+							>Candidate:
+							{{ pair.candidate.run.totalExamples }} examples ·
+							{{
+								pair.candidate.run.createdAt
+									| date: "MMM d, y, HH:mm"
+							}}
+							· version {{ pair.candidate.run.pipelineVersion }}
+							<a
+								[routerLink]="[
+									'/experiments',
+									pair.candidate.run.experimentId,
+								]"
+								[queryParams]="{ runId: pair.candidate.run.id }"
+								>Inspect candidate</a
+							></span
+						>
+					</div>
+					@if (
+						pair.baseline.run.totalExamples !==
+						pair.candidate.run.totalExamples
+					) {
+						<nz-alert
+							nzType="warning"
+							nzShowIcon
+							nzMessage="These runs used different numbers of examples. Score differences may reflect dataset changes."
+						/>
+					}
+					<div class="compare__deltas" aria-live="polite">
+						<div>
+							<span>{{ metricLabel(metric()) }} change</span
+							><strong
+								[class.positive]="isImprovement(pair.delta)"
+								[class.negative]="
+									pair.delta !== 0 &&
+									!isImprovement(pair.delta)
+								"
+								>{{ formatDelta(pair.delta) }}</strong
+							><small
+								>{{ formatValue(pair.baseline.value) }} →
+								{{ formatValue(pair.candidate.value) }}</small
+							>
+						</div>
+						<div>
+							<span>Cost / example change</span
+							><strong
+								[class.positive]="
+									pair.costDelta !== null &&
+									pair.costDelta < 0
+								"
+								[class.negative]="
+									pair.costDelta !== null &&
+									pair.costDelta > 0
+								"
+								>{{ formatCostDelta(pair.costDelta) }}</strong
+							><small
+								>{{ formatUsd(pair.baseline.costPerExample) }} →
+								{{
+									formatUsd(pair.candidate.costPerExample)
+								}}</small
+							>
+						</div>
+						<div>
+							<span>Field agreement</span
+							><strong>{{ pair.fields.length }}</strong
+							><small>Published fields across both runs</small>
+						</div>
+					</div>
+					@if (pair.fields.length) {
+						<div class="compare__field-scroll">
+							<table class="compare__field-table">
+								<caption>
+									Per-field agreement · baseline and candidate
+								</caption>
+								<thead>
+									<tr>
+										<th>Field</th>
+										<th>Baseline</th>
+										<th>Candidate</th>
+										<th>Change</th>
+									</tr>
+								</thead>
+								<tbody>
+									@for (
+										field of pair.fields;
+										track field.field
+									) {
+										<tr>
+											<th scope="row">
+												{{ field.field }}
+											</th>
+											<td>
+												<div
+													class="compare__bar baseline-bar"
+												>
+													<span
+														[style.width.%]="
+															fieldWidth(
+																field.baseline
+															)
+														"
+													></span>
+												</div>
+												{{
+													formatField(field.baseline)
+												}}
+											</td>
+											<td>
+												<div
+													class="compare__bar candidate-bar"
+												>
+													<span
+														[style.width.%]="
+															fieldWidth(
+																field.candidate
+															)
+														"
+													></span>
+												</div>
+												{{
+													formatField(field.candidate)
+												}}
+											</td>
+											<td
+												[class.positive]="
+													field.delta !== null &&
+													field.delta > 0
+												"
+												[class.negative]="
+													field.delta !== null &&
+													field.delta < 0
+												"
+											>
+												{{
+													formatDelta(
+														field.delta,
+														true
+													)
+												}}
+											</td>
+										</tr>
+									}
+								</tbody>
+							</table>
+						</div>
+					} @else {
+						<p class="compare__empty">
+							Neither run has published per-field agreement scores
+							yet.
+						</p>
+					}
+					<p class="compare__note">
+						These are published aggregate scores. Runs use the
+						dataset available at execution time; equal example
+						counts do not guarantee identical data or scoring rules.
+						Missing field scores are shown as —.
+					</p>
+				} @else {
+					<div class="compare__empty">
+						<p>
+							A second completed run with this metric is needed
+							for a comparison.
+						</p>
+					</div>
+				}
+			</section>
 		} @else {
-			<div class="compare__chart">
-				<canvas #canvas></canvas>
+			<div class="compare__empty">
+				<h3>Quality scores are not available yet</h3>
+				<p>
+					Completed runs appear here once a scorer publishes numeric
+					quality metrics.
+				</p>
 			</div>
 		}
 
-		<nz-table
-			#scoreTable
-			[nzData]="points()"
-			[nzShowPagination]="false"
-			nzSize="small"
-		>
-			<thead>
-				<tr>
-					<th>Model</th>
-					<th>{{ metric() }}</th>
-					<th>Cost / example</th>
-					<th>Total cost</th>
-					<th
-						nz-tooltip
-						nzTooltipTitle="PipeSmith's own check: the output matched the example's expected output exactly, field for field. A partially correct extraction counts as 0 here — that is what the quality metric is for."
-					>
-						Exact match
-					</th>
-					<th>Weakest fields</th>
-					<th>Run</th>
-				</tr>
-			</thead>
-			<tbody>
-				@for (point of scoreTable.data; track point.run.id) {
-					<tr>
-						<td>
-							{{ point.label }}
-							@if (frontier().has(point.run.id)) {
-								<nz-tag nzColor="green">frontier</nz-tag>
-							}
-						</td>
-						<td>{{ formatValue(point.value) }}</td>
-						<td>{{ formatUsd(point.costPerExample) }}</td>
-						<td>{{ totalUsd(point.run) }}</td>
-						<td>
-							{{ point.run.succeededExamples }}/{{ point.run.totalExamples }}
-						</td>
-						<td class="compare__fields">
-							@for (field of weakestFields(point.run); track field.field) {
-								<span
-									nz-tooltip
-									[nzTooltipTitle]="field.field + ' agreement'"
-									>{{ field.field }}
-									{{ (field.value * 100).toFixed(0) }}%</span
-								>
-							} @empty {
-								<span class="compare__muted">—</span>
-							}
-						</td>
-						<td>
-							<a [routerLink]="['/experiments', point.run.experimentId]"
-								>#{{ point.run.id }}</a
-							>
-						</td>
-					</tr>
-				}
-			</tbody>
-		</nz-table>
-
-		@if (unscoredRuns().length > 0) {
-			<div class="compare__unscored">
-				<h4>Unscored runs</h4>
-				<p class="compare__hint">
-					These ran against this scenario but nobody published a score, so they
-					cannot be placed on the chart.
-				</p>
-				<ul>
+		@if (unscoredRuns().length) {
+			<section class="compare__panel">
+				<div class="compare__section-heading">
+					<div>
+						<h3>
+							Runs without quality scores
+							<span class="compare__count">{{
+								unscoredRuns().length
+							}}</span>
+						</h3>
+						<p>
+							Unfinished runs and runs without quality scores are
+							kept here.
+						</p>
+					</div>
+				</div>
+				<ul class="compare__unscored">
 					@for (run of shownUnscoredRuns(); track run.id) {
 						<li>
-							<a [routerLink]="['/experiments', run.experimentId]"
-								>#{{ run.id }}</a
-							>
-							<span>{{ run.modelName ?? run.experimentName }}</span>
-							<nz-tag>{{ run.status }}</nz-tag>
-							<span class="compare__muted">
-								{{ totalUsd(run) }}
-							</span>
-						</li>
-					}
-					@if (hiddenUnscoredCount() > 0) {
-						<li class="compare__muted">
-							and {{ hiddenUnscoredCount() }} older unscored run(s)
+							<a
+								[routerLink]="[
+									'/experiments',
+									run.experimentId,
+								]"
+								[queryParams]="{ runId: run.id }"
+								>Run #{{ run.id }}</a
+							><strong>{{
+								run.modelName ?? run.experimentName
+							}}</strong
+							><nz-tag>{{
+								run.status === "COMPLETED"
+									? "Awaiting scores"
+									: run.status
+							}}</nz-tag
+							><span>{{ totalUsd(run) }}</span>
 						</li>
 					}
 				</ul>
-			</div>
+				@if (unscoredRuns().length > 6) {
+					<button
+						nz-button
+						nzType="link"
+						(click)="showAllUnscored.set(!showAllUnscored())"
+					>
+						{{
+							showAllUnscored()
+								? "Show fewer"
+								: "Show all " + unscoredRuns().length + " runs"
+						}}
+					</button>
+				}
+			</section>
 		}
-	</div>
+	}
+</div>
 
-	<nz-modal
-		[nzVisible]="modalOpen()"
-		nzTitle="Run another model on this dataset"
-		[nzOkText]="starting() ? 'Starting…' : 'Run'"
-		[nzOkLoading]="starting()"
-		[nzOkDisabled]="modelName().trim().length === 0"
-		(nzOnOk)="startRun()"
-		(nzOnCancel)="modalOpen.set(false)"
-	>
-		<ng-container *nzModalContent>
-			<p>
-				Paste the provider's exact model slug. If it is not pinned yet it will
-				be pinned first, with its prices — a model pinned without them runs fine
-				and reports as free, which puts it at the origin of this chart.
-			</p>
-			<input
-				nz-input
-				placeholder="e.g. google/gemini-2.5-flash-lite"
-				[ngModel]="modelName()"
-				(ngModelChange)="modelName.set($event)"
-				(keydown.enter)="startRun()"
-			/>
-			<p class="compare__hint">
-				Runs the pipeline your most recent experiment on this dataset used,
-				pointed at this model.
-			</p>
-			@if (startError()) {
-				<nz-alert nzType="error" [nzMessage]="startError()!"></nz-alert>
-			}
-		</ng-container>
-	</nz-modal>
-}
+<nz-modal
+	[nzVisible]="modalOpen()"
+	nzTitle="Run another model"
+	[nzOkText]="starting() ? 'Starting…' : 'Start run'"
+	[nzOkLoading]="starting()"
+	[nzOkDisabled]="!modelName().trim() || starting()"
+	[nzCancelDisabled]="starting()"
+	[nzClosable]="!starting()"
+	[nzMaskClosable]="!starting()"
+	(nzOnOk)="startRun()"
+	(nzOnCancel)="modalOpen.set(false)"
+>
+	<ng-container *nzModalContent>
+		<p>
+			Use this dataset's most recent experiment pipeline with another
+			model.
+		</p>
+		<label for="comparison-model">Model identifier</label>
+		<input
+			id="comparison-model"
+			nz-input
+			placeholder="Provider/model identifier"
+			[ngModel]="modelName()"
+			(ngModelChange)="modelName.set($event)"
+			[disabled]="starting()"
+			(keydown.enter)="startRun()"
+		/>
+		<p class="compare__note">
+			Runs all current examples using your configured provider. Provider
+			charges apply. Quality scores appear after scoring completes.
+		</p>
+		@if (startError()) {
+			<nz-alert nzType="error" [nzMessage]="startError()!" />
+		}
+	</ng-container>
+</nz-modal>

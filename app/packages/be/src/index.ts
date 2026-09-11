@@ -11,6 +11,8 @@ import { evaluationScenarios } from "./modules/scenarios";
 import { info } from "./modules/info";
 import { pipelines } from "./modules/pipelines";
 import { experiments } from "./modules/experiments";
+import { evaluations } from "./modules/evaluations";
+import { recoverInterruptedEvaluations } from "./modules/evaluations/service";
 import { setWSServer } from "./ws/notifier";
 import { errorHandler } from "./error-handling";
 import { addIdToResponse } from "./helpers";
@@ -18,6 +20,8 @@ import { addIdToResponse } from "./helpers";
 (BigInt.prototype as any).toJSON = function () {
 	return this.toString();
 };
+
+await recoverInterruptedEvaluations();
 
 const app = new Elysia({
 	websocket: {
@@ -49,6 +53,7 @@ const app = new Elysia({
 	.use(model)
 	.use(pipelines)
 	.use(experiments)
+	.use(evaluations)
 	.use(info)
 	.listen(3000);
 

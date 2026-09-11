@@ -63,6 +63,7 @@ model Scenario {
     examples             Example[]
     pipelines            Pipeline[]
     experiments          Experiment[]
+    evaluationRevisions  EvaluationRevision[]
     createdAt            DateTime     @default(now())
     eTime                DateTime     @default(now())
     updatedAt            DateTime     @updatedAt

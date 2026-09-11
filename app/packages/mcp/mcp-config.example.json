@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "pipesmith": {
+      "command": "bun",
+      "args": ["run", "C:/path/to/pipesmith/app/packages/mcp/src/index.ts"],
+      "env": {
+        "PIPESMITH_URL": "https://localhost:3000"
+      }
+    }
+  }
+}

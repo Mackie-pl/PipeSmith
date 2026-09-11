@@ -240,6 +240,12 @@ export class ExperimentsConnector {
 		return response.data;
 	}
 
+	async getRunResults(runId: number, page = 1) {
+		const response = await this.be.experiments.runs({ runId }).results.get({ query: { page, pageSize: 20 } });
+		if (!response.data) throw new Error('Failed to fetch run outputs');
+		return response.data;
+	}
+
 	async getPrice(
 		params: {
 			scenarioId: number;

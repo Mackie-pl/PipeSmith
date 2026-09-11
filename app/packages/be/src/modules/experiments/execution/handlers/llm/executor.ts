@@ -98,7 +98,7 @@ export const executeLLMRequest = async (params: {
 		imageDetail,
 	} = params;
 
-	console.log("Executing LLM request", params);
+	console.log("Executing LLM request", { providerId: provider.id, modelName });
 
 	try {
 		// Check for cancellation before making request

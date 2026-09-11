@@ -10,6 +10,7 @@ import { DependencyResolver } from "./dependency-resolver";
 import * as Updater from "./step-status-updater";
 import { Value } from "@sinclair/typebox/value";
 import { OutputSchema } from "@be/types/output-schema";
+import { stepsSnapshotParser } from '../helpers/parsers/steps-snapshot.parser';
 
 /**
  * Execute a single RunStep
@@ -87,7 +88,7 @@ export async function executeRunStep(
 			{
 				data: null,
 				dependencies: dependencyOutputs,
-				example: exampleWithFiles,
+				example: { ...exampleWithFiles, inputData: example.inputData, expectedOutput: example.expectedOutput ?? null },
 				step: runStep.step,
 				model,
 			},
@@ -130,6 +131,7 @@ export async function getRunStepFromDb(runStepId: number) {
 	const result = await prisma.runStep.findUnique({
 		where: { id: runStepId },
 		include: {
+			run: { select: { experiment: { select: { pipelineVersion: { select: { steps: true } } } } } },
 			step: {
 				include: {
 					model: true,
@@ -151,6 +153,17 @@ export async function getRunStepFromDb(runStepId: number) {
 	// const s = result.step;
 
 	if (!result) return null;
+	const saved = stepsSnapshotParser(result.run.experiment.pipelineVersion.steps)?.steps.find(step => step.id === result.stepId);
+	if (!saved) throw new Error(`Step ${result.stepId} is missing from the pinned pipeline version`);
+	const savedVariant = saved.modelVariant ? await prisma.modelVariant.findUniqueOrThrow({
+		where: { id: saved.modelVariant.id }, include: { model: true, provider: { include: { keys: true } } },
+	}) : null;
+	result.step = {
+		...result.step, handlerType: saved.handlerType, handlerConfig: saved.handlerConfig,
+		inputSchema: saved.inputSchema, outputSchema: saved.outputSchema,
+		modelId: saved.model?.id ?? null, model: savedVariant?.model ?? null,
+		modelVariantId: savedVariant?.id ?? null, modelVariant: savedVariant,
+	};
 
 	return {
 		...result,

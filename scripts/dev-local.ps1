@@ -8,7 +8,7 @@
 
     First run:
         .\scripts\pg-local.ps1 init
-        .\scripts\gen-certs.sh          # via Git Bash, if certs are missing/expired
+        choco install mkcert           # once; startup manages certificates
         .\scripts\dev-local.ps1
 
     Afterwards just:
@@ -38,7 +38,6 @@ $ErrorActionPreference = 'Stop'
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $BeDir    = Join-Path $RepoRoot 'app\packages\be'
-$CertDir  = Join-Path $BeDir 'certs'
 
 function Write-Step($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)   { Write-Host "    $msg" -ForegroundColor Green }
@@ -61,17 +60,9 @@ Write-Ok "bun $(bun --version)"
 
 if (-not (Test-Path $BeDir)) { throw "Backend directory not found: $BeDir" }
 
-# Certs - the backend serves HTTPS and will not boot without them.
-$certPem = Join-Path $CertDir 'cert.pem'
-$keyPem  = Join-Path $CertDir 'key.pem'
-if (-not (Test-Path $certPem) -or -not (Test-Path $keyPem)) {
-    Write-Err2 "TLS certificates missing in $CertDir"
-    Write-Host ""
-    Write-Host "  Generate them with Git Bash from the repo root:" -ForegroundColor Yellow
-    Write-Host "    ./scripts/gen-certs.sh"
-    exit 1
-}
-Write-Ok "TLS certificates present"
+# Validate, renew, trust, and synchronize before starting any services.
+Write-Step 'Ensuring local HTTPS certificates'
+& (Join-Path $PSScriptRoot 'ensure-local-certs.ps1')
 
 # --- Database --------------------------------------------------------------
 

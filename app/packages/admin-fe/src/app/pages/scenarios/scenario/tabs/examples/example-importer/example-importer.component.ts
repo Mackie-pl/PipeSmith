@@ -1,87 +1,202 @@
-import { Component, computed, signal } from '@angular/core';
-import { ImportConfig } from '../../../scenario.types';
-import { NzUploadChangeParam, NzUploadModule } from 'ng-zorro-antd/upload';
-import { NzSwitchModule } from 'ng-zorro-antd/switch';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	signal,
+} from '@angular/core';
+import { JsonPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { NzFormModule } from 'ng-zorro-antd/form';
-import { CsvPreview } from '../partials/csv-preview/csv-preview';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { toObservable } from '@angular/core/rxjs-interop';
-import { filter, map, switchMap, tap } from 'rxjs/operators';
-import { from } from 'rxjs';
-import Papa from 'papaparse';
-
-// TODO for now, this only supports CSV files with 2 columns - input & string output.
-// next step would be to support several keys for output.
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+import { NzSwitchModule } from 'ng-zorro-antd/switch';
+import { NzAlertModule } from 'ng-zorro-antd/alert';
+import {
+	csvRows,
+	detectImportFormat,
+	jsonRecords,
+	parseExampleImport,
+	parseJsonDocument,
+	recordArrayPaths,
+	recordFieldPaths,
+	suggestJsonOptions,
+	type ExampleImportOptions,
+	type ImportFormat,
+} from '@be/types/example-import';
 
 @Component({
 	selector: 'app-example-importer',
 	imports: [
-		NzUploadModule,
-		NzSwitchModule,
 		FormsModule,
-		NzFormModule,
-		CsvPreview,
+		JsonPipe,
+		NzInputModule,
+		NzSelectModule,
+		NzSwitchModule,
+		NzAlertModule,
 	],
 	templateUrl: './example-importer.component.html',
 	styleUrl: './example-importer.component.scss',
+	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExampleImporterComponent {
-	file = signal<File | null>(null);
-	fileText = toSignal(
-		toObservable(this.file).pipe(
-			filter((file) => file !== null),
-			switchMap((file) => from(this.readCSV(file))),
-		),
+	readonly sourceMode = signal<'file' | 'text'>('file');
+	readonly file = signal<File | null>(null);
+	readonly fileText = signal('');
+	readonly rawStringData = signal('');
+	readonly reading = signal(false);
+	readonly fileError = signal('');
+	readonly submitError = signal('');
+	readonly format = signal<ImportFormat>('csv');
+	readonly firstRowAsHeader = signal(true);
+	readonly separator = signal('');
+	readonly recordsPath = signal('');
+	readonly inputPath = signal('');
+	readonly outputPath = signal<string | null>(null);
+	readonly outputType =
+		signal<NonNullable<ExampleImportOptions['outputType']>>('auto');
+	readonly inputColumn = signal(0);
+	readonly outputColumn = signal(1);
+	private readVersion = 0;
+
+	readonly source = computed(() =>
+		this.sourceMode() === 'file' ? this.fileText() : this.rawStringData(),
 	);
-	rawStringData = signal<string>('');
-	config = signal<ImportConfig | null>(null);
-
-	previewRows = computed(() => {
-		const text = this.fileText() || this.rawStringData();
-		if (text) return this.textToData(text);
-		return null;
+	readonly config = computed<ExampleImportOptions>(() => ({
+		format: this.format(),
+		firstRowAsHeader: this.firstRowAsHeader(),
+		separator: this.separator(),
+		recordsPath: this.recordsPath(),
+		inputPath: this.inputPath(),
+		outputPath: this.outputPath(),
+		outputType: this.outputType(),
+		inputColumn: this.inputColumn(),
+		outputColumn: this.outputColumn(),
+	}));
+	readonly document = computed(() => {
+		if (this.format() !== 'json' || !this.source().trim()) return undefined;
+		try {
+			return parseJsonDocument(this.source());
+		} catch {
+			return undefined;
+		}
 	});
+	readonly arrayPaths = computed(() => recordArrayPaths(this.document()));
+	readonly fieldPaths = computed(() => {
+		try {
+			return recordFieldPaths(
+				jsonRecords(this.document(), this.recordsPath()),
+			);
+		} catch {
+			return [];
+		}
+	});
+	readonly columns = computed(() => {
+		if (this.format() !== 'csv') return [];
+		try {
+			return (csvRows(this.source(), this.config())[0] ?? []).map(
+				(cell, index) => ({
+					value: index,
+					label: `${index + 1}: ${this.firstRowAsHeader() ? cell : `Column ${index + 1}`}`,
+				}),
+			);
+		} catch {
+			return [];
+		}
+	});
+	readonly parsed = computed(() => {
+		if (!this.source().trim()) return { rows: [], error: '' };
+		try {
+			return {
+				rows: parseExampleImport(this.source(), this.config()),
+				error: '',
+			};
+		} catch (error) {
+			return { rows: [], error: (error as Error).message };
+		}
+	});
+	readonly canImport = computed(
+		() =>
+			(this.sourceMode() === 'text' ||
+				(!this.reading() && !this.fileError())) &&
+			this.parsed().rows.length > 0,
+	);
 
-	firstRowAsHeader = signal(true);
-	// separator = signal(',');
-	// quoteChar = signal('"');
-	// encoding = signal('utf-8');
+	setSourceMode(mode: 'file' | 'text') {
+		this.sourceMode.set(mode);
+		this.fileError.set('');
+		this.submitError.set('');
+		this.inferOptions(
+			this.source(),
+			mode === 'file' ? this.file()?.name : undefined,
+		);
+	}
 
-	handleChange(event: Event) {
+	setText(text: string) {
+		this.rawStringData.set(text);
+		this.submitError.set('');
+		this.inferOptions(text);
+	}
+
+	setFormat(format: ImportFormat) {
+		this.format.set(format);
+		this.inferMappings();
+	}
+
+	setRecordsPath(path: string) {
+		this.recordsPath.set(path);
+		this.inferMappings(path);
+	}
+
+	private inferOptions(text: string, filename?: string) {
+		this.format.set(detectImportFormat(text, filename));
+		this.recordsPath.set('');
+		this.inputPath.set('');
+		this.outputPath.set(null);
+		this.outputType.set('auto');
+		this.inputColumn.set(0);
+		this.outputColumn.set(1);
+		this.inferMappings();
+	}
+
+	private inferMappings(path?: string) {
+		if (this.format() !== 'json') return;
+		try {
+			const options = suggestJsonOptions(
+				parseJsonDocument(this.source()),
+				path,
+			);
+			this.recordsPath.set(options.recordsPath ?? '');
+			this.inputPath.set(options.inputPath ?? '');
+			this.outputPath.set(options.outputPath ?? null);
+		} catch {
+			/* Preview presents parse/path errors and keeps controls editable. */
+		}
+	}
+
+	async handleChange(event: Event) {
 		const target = event.target as HTMLInputElement;
 		const file = target.files?.[0];
-		console.log(event, target);
 		if (!file) return;
+		const version = ++this.readVersion;
 		this.file.set(file);
-	}
-
-	readCSV(file: File): Promise<string> {
-		return new Promise((resolve, reject) => {
-			const reader = new FileReader();
-			reader.onload = (e) => {
-				const text = e.target?.result as string;
-				// resolve(this.textToData(text));
-				resolve(text);
-			};
-			reader.readAsText(file);
-		});
-	}
-
-	private textToData(text: string): string[][] {
-		// return text
-		// 	.replace(/\r\n/g, '\n')
-		// 	.replace(/\r/g, '\n')
-		// 	.split('\n')
-		// 	.filter((line) => line !== '')
-		// 	.map((line) => {
-		// 		return line.split(',');
-		// 	});
-		const results = Papa.parse(text, {
-			skipEmptyLines: true,
-			// header: this.firstRowAsHeader(),
-		});
-		console.log(results);
-		return results.data as any;
+		this.fileText.set('');
+		this.fileError.set('');
+		this.submitError.set('');
+		this.reading.set(true);
+		try {
+			if (file.size > 5 * 1024 * 1024)
+				throw new Error('Choose a file of at most 5 MiB.');
+			if (!/\.(csv|json)$/i.test(file.name))
+				throw new Error('Choose a CSV or JSON file.');
+			const text = await file.text();
+			if (version !== this.readVersion) return;
+			this.fileText.set(text);
+			if (this.sourceMode() === 'file')
+				this.inferOptions(text, file.name);
+		} catch (error) {
+			if (version === this.readVersion)
+				this.fileError.set((error as Error).message);
+		} finally {
+			if (version === this.readVersion) this.reading.set(false);
+		}
 	}
 }

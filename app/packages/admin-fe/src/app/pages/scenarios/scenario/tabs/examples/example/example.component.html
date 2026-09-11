@@ -25,14 +25,15 @@
 					(ngModelChange)="setType($event)"
 				>
 					<label nz-radio-button nzValue="text">Text</label>
-					<label nz-radio-button nzValue="json">JSON (TODO)</label>
+					<label nz-radio-button nzValue="json">JSON</label>
 				</nz-radio-group>
 			}
 		</nz-form-label>
 		<nz-form-control
 			nzHasFeedback
 			[nzSpan]="isSeparatePage() ? 12 : 24"
-			nzErrorTip="Input is required"
+			[nzValidateStatus]="inputError() ? 'error' : ''"
+			[nzErrorTip]="inputError()"
 		>
 			@if (!isSeparatePage()) {
 				<nz-radio-group
@@ -42,8 +43,8 @@
 					(ngModelChange)="setType($event)"
 				>
 					<label nz-radio-button nzValue="text">Text</label>
-					<label nz-radio-button [nzDisabled]="true" nzValue="json"
-						>JSON (TODO)</label
+					<label nz-radio-button nzValue="json"
+						>JSON</label
 					>
 				</nz-radio-group>
 				<br /><br />
@@ -54,8 +55,14 @@
 				name="content"
 				nz-input
 				[nzAutosize]="{ minRows: 2 }"
-				placeholder="text here would automatically go into 'text' field"
+				[placeholder]="inputType() === 'json' ? jsonInputPlaceholder : 'Text is stored in the text field'"
+				[attr.aria-invalid]="!!inputError()"
+				[attr.aria-label]="inputType() === 'json' ? 'JSON content' : 'Text content'"
 			></textarea>
+			@if (inputType() === 'json') {
+				<button nz-button type="button" (click)="formatInputJSON()" [disabled]="!!inputError()">Format JSON</button>
+				<p>Enter a JSON object. Fields can contain nested objects and arrays.</p>
+			}
 		</nz-form-control>
 	</nz-form-item>
 
@@ -366,7 +373,7 @@
 				<button
 					nz-button
 					nzType="primary"
-					[disabled]="!myForm.valid || !isValidOutput()"
+					[disabled]="!myForm.valid || !isValidInput() || !isValidOutput()"
 				>
 					Save
 				</button>

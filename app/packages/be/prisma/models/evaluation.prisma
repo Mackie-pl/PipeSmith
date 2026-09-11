@@ -1,0 +1,32 @@
+/// Each save creates an immutable scenario evaluation revision.
+model EvaluationRevision {
+    id         Int      @id @default(autoincrement())
+    scenarioId Int
+    scenario   Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+    definition Json
+    createdAt  DateTime @default(now())
+
+    @@index([scenarioId, id])
+}
+
+/// Regrading/review creates a new record. Definition, judge and samples are snapshots.
+model RunEvaluation {
+    id              Int      @id @default(autoincrement())
+    runId           Int
+    run             Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+    revisionId      Int?
+    sourceId        Int?
+    definition      Json
+    judgeSnapshot   Json?
+    referenceSource String
+    samples         Json
+    results         Json
+    summary         Json
+    status          String   @default("RUNNING")
+    error           String?
+    costNano        BigInt    @default(0)
+    createdAt       DateTime @default(now())
+    endedAt         DateTime?
+
+    @@index([runId, id])
+}

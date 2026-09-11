@@ -103,6 +103,8 @@ export class ExampleObj implements Example {
 			output = this.inputData['text'].toString();
 		else if (this.inputData?.['json'])
 			output = JSON.stringify(this.inputData['json']).toString();
+		else if (this.inputData != null)
+			output = JSON.stringify(this.inputData);
 		// add ellipsis if needed
 		if (output.length > maxLength)
 			output = output.slice(0, maxLength) + '...';

@@ -3,12 +3,16 @@
   "private": true,
   "workspaces": [
     "packages/be",
-    "packages/admin-fe"
+    "packages/admin-fe",
+    "packages/mcp"
   ],
   "scripts": {
     "dev": "bun --workspace packages/be dev",
     "dev-wsl": "bun --workspace packages/be dev-wsl",
-    "prisma-studio": "bun --workspace packages/be prisma-studio"
+    "prisma-studio": "bun --workspace packages/be prisma-studio",
+    "mcp": "bun run packages/mcp/src/index.ts",
+    "test:mcp": "bun test packages/mcp",
+    "typecheck:mcp": "tsc -p packages/mcp/tsconfig.json"
   },
   "trustedDependencies": [
     "@parcel/watcher",

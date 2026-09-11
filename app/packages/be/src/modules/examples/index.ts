@@ -1,7 +1,6 @@
 import { Elysia, t } from "elysia";
 import * as ExamplesService from "./service";
 import * as ExamplesModel from "./model";
-import { MyError } from "../../error-handling";
 import { generateExamples } from "./examples-generator";
 
 export const evaluationExamples = new Elysia({
@@ -74,10 +73,6 @@ export const evaluationExamples = new Elysia({
 	.post(
 		"import",
 		async ({ body }) => {
-			const file = body.file;
-			if (file?.type !== "text/csv") {
-				throw new MyError("File type not supported", 422);
-			}
 			const response = await ExamplesService.importExamples(body);
 			return response;
 		},

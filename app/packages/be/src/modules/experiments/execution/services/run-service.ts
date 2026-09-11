@@ -6,6 +6,7 @@ import { ExecutionPlan, ExecutionStats } from "../types/types";
 import { prisma } from "@be/db/db";
 import * as StatusUpdater from "./run-status-updater";
 import * as StepExecutor from "./step-executor";
+import { summaryStepSelect, summarizeSteps } from '../../run-summary';
 
 const activeRuns = new Map<number, AbortController>();
 
@@ -151,6 +152,9 @@ export async function createRunSteps(
 	runId: number,
 	plan: ExecutionPlan,
 ): Promise<void> {
+	await prisma.run.update({ where: { id: runId }, data: {
+		evaluationDataset: JSON.parse(JSON.stringify(plan.examples)),
+	} });
 	const runStepsData: Prisma.RunStepCreateManyInput[] = [];
 
 	for (const layer of plan.layers) {
@@ -274,11 +278,7 @@ export async function getExecutionStats(
 		where: { id: runId },
 		include: {
 			runStep: {
-				select: {
-					status: true,
-					// totalTokens: true,
-					// costMicro: true,
-				},
+				select: summaryStepSelect,
 			},
 		},
 	});
@@ -324,8 +324,8 @@ export async function getExecutionStats(
 		failedSteps,
 		pendingSteps,
 		runningSteps,
-		totalTokens: 0,
-		totalCostNano: 0n,
+		totalExamples: run.totalExamples,
+		...summarizeSteps(steps),
 	};
 }
 

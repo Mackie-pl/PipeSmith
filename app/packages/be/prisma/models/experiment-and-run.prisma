@@ -35,6 +35,9 @@ model Run {
     // metadata     Json?
     error        Json? /// GeneralError when whole run fails before firing first step
     runStep      RunStep[]
+    evaluations  RunEvaluation[]
+    /// Dataset actually supplied to execution, preserved for later grading.
+    evaluationDataset Json?
 
     totalSteps     Int @default(0)
     startedSteps   Int @default(0)

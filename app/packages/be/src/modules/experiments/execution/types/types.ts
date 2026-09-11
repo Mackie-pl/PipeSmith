@@ -202,6 +202,11 @@ export interface RateLimitConfig {
  * Execution statistics for monitoring
  */
 export interface ExecutionStats {
+	totalExamples: number;
+	executionFailedExamples: number;
+	executionSucceededExamples: number;
+	groundTruthMismatchExamples: number;
+	outputValidationFailedExamples: number;
 	runId: number;
 	status: RunStatus;
 	startedAt: Date;

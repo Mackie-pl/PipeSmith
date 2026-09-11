@@ -4,11 +4,12 @@ import type { EvaluationExamples } from '@be/modules/examples';
 import type { ExampleInputUpdate } from '@prismabox/Example';
 import { $Enums, Scenario } from '@prisma/index';
 import { ExampleObj } from '@admin/models/example.model';
-import { JsonValue } from '@prisma/runtime/library';
+import type { JsonObject, JsonValue } from '@prisma/runtime/library';
 import { EdenConfigService } from '@admin/shared/eden.config';
 import { inject } from '@angular/core';
 import { ImportConfig } from '../../scenario.types';
 import { ModelSelection } from '@admin/types/types';
+import { detectImportFormat } from '@be/types/example-import';
 
 @Injectable({ providedIn: 'root' })
 export class ExamplesConnector {
@@ -21,7 +22,7 @@ export class ExamplesConnector {
 
 	addNewExampleItem(
 		scenario: Scenario | number,
-		input: string,
+		input: string | JsonObject,
 		urls: string[],
 		expectedOutputType?: $Enums.InputOutputType | null,
 		expectedOutput?: JsonValue | string | null,
@@ -53,7 +54,7 @@ export class ExamplesConnector {
 		return this.be.examples.items.post(body);
 	}
 
-	importExamples(
+	async importExamples(
 		scenario: Scenario | number,
 		file?: File,
 		text?: string,
@@ -61,12 +62,14 @@ export class ExamplesConnector {
 	) {
 		const scenarioId =
 			typeof scenario === 'number' ? scenario : scenario.id;
-		console.log('importExamples', scenarioId, file, text, options);
+		if (file && text !== undefined) throw new Error('Provide exactly one file or text source.');
+		// Eden coerces nested multipart objects to "[object Object]". Send the
+		// UTF-8 contents and typed settings together as JSON to preserve mappings.
+		const source = file ? await file.text() : text;
 		return this.be.examples.import.post({
 			scenarioId,
-			file,
-			text,
-			options,
+			text: source,
+			options: file ? { format: detectImportFormat(source ?? '', file.name), ...options } : options,
 		});
 	}
 

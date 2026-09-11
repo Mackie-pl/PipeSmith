@@ -36,6 +36,7 @@ import { asOutputSchema } from '@be/types/output-schema-sanitize';
 import { TagsMultiStringInput } from '@admin/shared/components/tags-multi-string-input/tags-multi-string-input';
 import { NzUploadFile, NzUploadModule } from 'ng-zorro-antd/upload';
 import { EdenConfigService } from '@admin/shared/eden.config';
+import { parseInputContent } from './input-content';
 
 import {
 	ALLOWED_ASSET_MIME_TYPES,
@@ -78,6 +79,19 @@ export class ExampleComponent {
 	pendingFiles = signal<File[]>([]);
 	readonly acceptedFileTypes = ALLOWED_ASSET_MIME_TYPES.join(',');
 	inputType = signal<'text' | 'json'>('text');
+	readonly jsonInputPlaceholder = '{"city": "Dopiewo", "results": [{"title": "Gminna Biblioteka Publiczna i Centrum Kultury"}]}';
+	inputError = computed(() => {
+		try {
+			parseInputContent(this.content(), this.inputType());
+			return '';
+		} catch (error) {
+			return (error as Error).message;
+		}
+	});
+	isValidInput = computed(() => !this.inputError() && (
+		!!this.content().length || !!this.pendingFiles().length ||
+		!!this.assetUrls().length || !!this.existingAssets().length
+	));
 	scenario = signal<Awaited<
 		ReturnType<ScenariosService['getScenario']>
 	> | null>(null);
@@ -163,19 +177,7 @@ export class ExampleComponent {
 			if (isOutputDefinedOnScenario && !this.defineOutputSchema())
 				disable = true;
 			if (!this.isValidOutput()) disable = true;
-			if (
-				this.inputType() === 'json' &&
-				!this.validJSONCodeEditorOutput()
-			)
-				disable = true;
-			else if (
-				this.inputType() === 'text' &&
-				!this.content().length &&
-				!this.pendingFiles().length &&
-				!this.assetUrls().length
-			)
-				// an example may consist of assets only (e.g. an image or a PDF)
-				disable = true;
+			if (!this.isValidInput()) disable = true;
 
 			this.nzModalRef.updateConfig({
 				nzOkDisabled: disable,
@@ -186,6 +188,16 @@ export class ExampleComponent {
 	setType(type: 'text' | 'json') {
 		this.inputType.set(type);
 		localStorage.setItem(this.TYPE_LS_KEY, type);
+	}
+
+	getInputData() {
+		return parseInputContent(this.content(), this.inputType());
+	}
+
+	formatInputJSON() {
+		if (this.inputType() === 'json' && !this.inputError()) {
+			this.content.set(JSON.stringify(this.getInputData(), null, 2));
+		}
 	}
 
 	ngOnInit(): void {
@@ -277,7 +289,7 @@ export class ExampleComponent {
 		) {
 			console.log(example.inputData);
 			if (
-				Object.keys(example.inputData).includes('text') &&
+				typeof example.inputData['text'] === 'string' &&
 				Object.keys(example.inputData).length === 1
 			) {
 				this.content.set(example.inputData['text'] + '');
@@ -285,7 +297,7 @@ export class ExampleComponent {
 				this.inputType.set('text');
 			} else {
 				console.log('json');
-				this.content.set(JSON.stringify(example.inputData));
+				this.content.set(JSON.stringify(example.inputData, null, 2));
 				this.inputType.set('json');
 			}
 		}
@@ -332,12 +344,10 @@ export class ExampleComponent {
 	}
 
 	async save() {
+		if (!this.isValidInput() || !this.isValidOutput()) return;
 		const exampleId = this.example()?.id;
 		if (!exampleId) return;
-		const inputData =
-			this.inputType() === 'text'
-				? this.content()
-				: JSON.parse(this.content());
+		const inputData = this.getInputData();
 		let expectedOutput: string | JsonObject | null = null;
 		switch (this.expectedOutputType()) {
 			case 'JSON':

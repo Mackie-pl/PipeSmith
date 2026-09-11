@@ -1,19 +1,182 @@
-<form nz-form>
-	<nz-form-item>
-		<nz-form-label nzSpan="8"> First row as header </nz-form-label>
-		<nz-form-control nzSpan="8">
-			<nz-switch
-				name="first-row-as-header-switch"
-				[(ngModel)]="firstRowAsHeader"
-			></nz-switch>
-		</nz-form-control>
-	</nz-form-item>
-</form>
-@if (!previewRows()) {
-	<input type="file" accept=".csv" (change)="handleChange($event)" />
+<p>
+	Import examples from CSV or JSON. Review the mapping and preview before
+	adding them.
+</p>
+<div class="controls">
+	<label for="import-source">Source</label>
+	<nz-select
+		nzId="import-source"
+		[ngModel]="sourceMode()"
+		(ngModelChange)="setSourceMode($event)"
+	>
+		<nz-option nzValue="file" nzLabel="Upload a file" />
+		<nz-option nzValue="text" nzLabel="Paste data" />
+	</nz-select>
+</div>
+@if (sourceMode() === 'file') {
+	<label class="file-picker" for="import-file"
+		>CSV or JSON file (up to 5 MiB)</label
+	>
+	<input
+		id="import-file"
+		type="file"
+		accept=".csv,.json,text/csv,application/json"
+		(change)="handleChange($event)"
+	/>
+	@if (file(); as selected) {
+		<p class="hint">{{ selected.name }}</p>
+	}
 } @else {
-	<app-csv-preview
-		[rows]="previewRows()"
-		[firstRowAsHeader]="firstRowAsHeader()"
-	></app-csv-preview>
+	<label for="import-text">CSV or JSON data</label>
+	<textarea
+		nz-input
+		id="import-text"
+		rows="6"
+		[ngModel]="rawStringData()"
+		(ngModelChange)="setText($event)"
+		placeholder="Paste your dataset here"
+	></textarea>
+}
+@if (reading() && sourceMode() === 'file') {
+	<p role="status">Reading file…</p>
+}
+@if (source()) {
+	<div class="controls mapping">
+		<label for="import-format">Format</label>
+		<nz-select
+			nzId="import-format"
+			[ngModel]="format()"
+			(ngModelChange)="setFormat($event)"
+		>
+			<nz-option nzValue="csv" nzLabel="CSV" />
+			<nz-option nzValue="json" nzLabel="JSON" />
+		</nz-select>
+		@if (format() === 'csv') {
+			<label for="import-header">First row is a header</label>
+			<nz-switch nzId="import-header" [(ngModel)]="firstRowAsHeader" />
+			<label for="import-separator">Separator</label>
+			<nz-select nzId="import-separator" [(ngModel)]="separator">
+				<nz-option nzValue="" nzLabel="Detect automatically" />
+				<nz-option nzValue="," nzLabel="Comma" />
+				<nz-option nzValue=";" nzLabel="Semicolon" />
+				<nz-option [nzValue]="'\t'" nzLabel="Tab" />
+			</nz-select>
+			<label for="import-input-column">Input column</label>
+			<nz-select nzId="import-input-column" [(ngModel)]="inputColumn">
+				@for (column of columns(); track column.value) {
+					<nz-option
+						[nzValue]="column.value"
+						[nzLabel]="column.label"
+					/>
+				}
+			</nz-select>
+			<label for="import-output-column">Expected output column</label>
+			<nz-select nzId="import-output-column" [(ngModel)]="outputColumn">
+				<nz-option [nzValue]="-1" nzLabel="No expected output" />
+				@for (column of columns(); track column.value) {
+					<nz-option
+						[nzValue]="column.value"
+						[nzLabel]="column.label"
+					/>
+				}
+			</nz-select>
+		} @else {
+			<label for="import-records">Array of examples</label>
+			<div>
+				<input
+					nz-input
+					id="import-records"
+					list="import-arrays"
+					[ngModel]="recordsPath()"
+					(ngModelChange)="setRecordsPath($event)"
+					placeholder="Whole document (root array)"
+				/>
+				<datalist id="import-arrays">
+					@for (path of arrayPaths(); track path) {
+						<option [value]="path">
+							{{ path || 'Whole document' }}
+						</option>
+					}
+				</datalist>
+				<p class="hint">
+					Blank for a root array; use /data/examples for a nested
+					array.
+				</p>
+			</div>
+			<label for="import-input-path">Input field</label>
+			<nz-select
+				nzId="import-input-path"
+				nzShowSearch
+				[(ngModel)]="inputPath"
+			>
+				<nz-option nzValue="" nzLabel="Whole record" />
+				@for (path of fieldPaths(); track path) {
+					<nz-option [nzValue]="path" [nzLabel]="path" />
+				}
+			</nz-select>
+			<label for="import-output-path">Expected output field</label>
+			<nz-select
+				nzId="import-output-path"
+				nzShowSearch
+				[ngModel]="outputPath() === null ? 'none' : outputPath()"
+				(ngModelChange)="outputPath.set($event === 'none' ? null : $event)"
+			>
+				<nz-option nzValue="none" nzLabel="No expected output" />
+				<nz-option nzValue="" nzLabel="Whole record" />
+				@for (path of fieldPaths(); track path) {
+					<nz-option [nzValue]="path" [nzLabel]="path" />
+				}
+			</nz-select>
+		}
+		<label for="import-output-type">Expected output type</label>
+		<nz-select nzId="import-output-type" [(ngModel)]="outputType">
+			<nz-option nzValue="auto" nzLabel="Auto (preserve value types)" />
+			<nz-option nzValue="JSON" nzLabel="JSON" />
+			<nz-option nzValue="STRING" nzLabel="Text" />
+			<nz-option nzValue="ENUM" nzLabel="Enum" />
+		</nz-select>
+	</div>
+	@if (format() === 'json') {
+		<p class="hint">
+			Fields are preselected from your JSON. Nested objects and arrays are
+			kept intact.
+		</p>
+	}
+}
+@if ((sourceMode() === 'file' && fileError()) || parsed().error) {
+	<nz-alert
+		nzType="error"
+		nzShowIcon
+		[nzMessage]="(sourceMode() === 'file' && fileError()) || parsed().error"
+	/>
+}
+@if (submitError()) {
+	<nz-alert nzType="error" nzShowIcon [nzMessage]="submitError()" />
+}
+@if (parsed().rows.length) {
+	<p class="preview-heading" role="status">
+		{{ parsed().rows.length }} examples ready · Preview of first
+		{{ parsed().rows.slice(0, 3).length }}
+	</p>
+	<div class="preview">
+		@for (row of parsed().rows.slice(0, 3); track $index) {
+			<article>
+				<strong>Example {{ $index + 1 }}</strong>
+				<div class="preview-fields">
+					<div>
+						<h4>Input</h4>
+						<pre>{{ row.inputData | json }}</pre>
+					</div>
+					<div>
+						<h4>Expected output · {{ row.expectedOutputType }}</h4>
+						<pre>{{
+							row.expectedOutput === undefined
+								? 'No expected output'
+								: (row.expectedOutput | json)
+						}}</pre>
+					</div>
+				</div>
+			</article>
+		}
+	</div>
 }
